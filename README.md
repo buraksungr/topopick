@@ -24,10 +24,11 @@ Yükseklik verisi yaklaşık 30 m hassasiyetlidir ve **resmî ölçüm yerine ge
 | --- | --- | --- |
 | Yükseklik | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (AWS Open Data) | Mapzen; SRTM ve GMTED2010 (USGS), ETOPO1 (NOAA) |
 | Çizgili harita, bina, yol, su, yeşil | [OpenFreeMap](https://openfreemap.org) | OpenFreeMap © OpenMapTiles, veri © OpenStreetMap katkıcıları (ODbL) |
-| Uydu görüntüsü | [EOxCloudless 2016](https://cloudless.eox.at) (CC BY 4.0) | EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017) |
+| Uydu görüntüsü | [Esri World Imagery](https://developers.arcgis.com/rest/basemap-styles/) (ArcGIS Location Platform) | Powered by Esri; veri sağlayıcılar Esri'den gelen metinle gösterilir |
+| Yedek uydu ve 3D referansı | [EOxCloudless 2016](https://cloudless.eox.at) (CC BY 4.0) | EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017) |
 | Yer arama | [Photon](https://photon.komoot.io) | © OpenStreetMap katkıcıları |
 
-Uydu görüntüsü yaklaşık 10 m çözünürlüktedir, yakınlaşınca bulanıklaşır. Arama yalnızca Enter'a ya da düğmeye basınca istek gönderir.
+Esri karoları yalnızca "Uydu" düğmesine basılınca istenir. Anahtar geçersizse, ücretsiz kota bittiyse ya da servis hata verirse harita kendiliğinden EOxCloudless görüntüsüne döner; bu görüntü yaklaşık 10 m çözünürlüktedir. Anahtar `js/esri.js` içindedir. Arama yalnızca Enter'a ya da düğmeye basınca istek gönderir.
 
 ## Geliştirme
 
