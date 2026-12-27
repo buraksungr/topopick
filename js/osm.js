@@ -5,11 +5,12 @@ import { clipLine, clipRing, ringArea } from './geo.js';
 
 const Z = 14, ROAD = { motorway: 16, trunk: 14, primary: 12, secondary: 10, tertiary: 8, minor: 6, busway: 6, service: 4, track: 3, path: 2, rail: 3, transit: 3 };
 const GREEN = { wood: 'orman', forest: 'orman', grass: 'cim', park: 'park', cemetery: 'park' };
+const GROUND = { farmland: 'tarla', rock: 'kaya', residential: 'sehir', commercial: 'sehir', retail: 'sehir', industrial: 'sehir', school: 'sehir', university: 'sehir', hospital: 'sehir' };
 let tilejson;
 
 export async function loadOSM(area, signal) {
   tilejson ||= fetch('https://tiles.openfreemap.org/planet').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).catch(e => { tilejson = null; throw e; });
-  const url = (await tilejson).tiles[0], N = 2 ** Z, H = area.half, out = { buildings: [], roads: [], water: [], waterways: [], green: [] };
+  const url = (await tilejson).tiles[0], N = 2 ** Z, H = area.half, out = { buildings: [], roads: [], water: [], waterways: [], green: [], ground: [] };
   const fx = v => Math.floor((area.cx + v / area.M) * N), fy = v => Math.floor((area.cy - v / area.M) * N), jobs = [];
   for (let ty = fy(H); ty <= fy(-H); ty++) for (let tx = fx(-H); tx <= fx(H); tx++) jobs.push([tx, ty]);
   const work = async () => {
@@ -48,6 +49,7 @@ function parse(vt, tx, ty, N, area, out) {
   each('water', (f, e) => { if (f.properties.brunnel !== 'tunnel') polys(f, e, always, rings => out.water.push({ rings })); });
   for (const layer of ['landcover', 'landuse']) each(layer, (f, e) => {
     const p = f.properties, k = p.subclass === 'forest' || p.subclass === 'wood' ? 'orman' : p.subclass === 'park' || p.subclass === 'garden' ? 'park' : GREEN[p.class];
+    const z = GROUND[p.class]; if (z && f.type === 3) polys(f, e, always, rings => out.ground.push({ rings, kind: z }));
     if (k && f.type === 3) polys(f, e, always, rings => out.green.push({ rings, kind: k }));
   });
   const lines = (f, e, fn) => { const c = conv(e); for (const l of f.loadGeometry()) for (const q of clipLine(l.map(p => [p.x, p.y]), 0, 0, e, e)) for (const s of clipLine(q.map(([x, y]) => c({ x, y })), -H, -H, H, H)) fn(s); };
