@@ -1,5 +1,6 @@
 // Katmanlı maket: her katman, kotu taban + k·adım ve üstünde olan bölgedir. Çıktı birimi mm.
 import { isolines, ringArea, inRing } from './geo.js';
+import { t as say } from './i18n.js';
 export const SHEETS = { '50 × 70 cm': [700, 500], '70 × 100 cm': [1000, 700], '60 × 90 cm': [900, 600], '100 × 140 cm': [1400, 1000] };
 const MARGIN = 5, MINA = 30; // tabaka payı (mm), mm² altı parça kesilmez
 
@@ -53,7 +54,7 @@ export function nest(m, [W, H]) {
 const GAP = 40;
 export function laserEntities({ sheets, W, H }) {
   const e = []; sheets.forEach((s, i) => { const dx = i * (W + GAP), T = p => [p[0] + dx, p[1]];
-    e.push({ type: 'pl', layer: 'TABAKA', closed: true, pts: [[0, 0], [W, 0], [W, H], [0, H]].map(T) }, { type: 'text', layer: 'TABAKA', x: dx, y: H + 6, h: 10, text: `Tabaka ${i + 1}` });
+    e.push({ type: 'pl', layer: 'TABAKA', closed: true, pts: [[0, 0], [W, 0], [W, H], [0, H]].map(T) }, { type: 'text', layer: 'TABAKA', x: dx, y: H + 6, h: 10, text: say('boardn', { n: i + 1 }) });
     for (const t of s.items) { for (const r of t.mark) e.push({ type: 'pl', layer: 'HIZA', pts: r.map(T) }); for (const l of t.labels) e.push({ type: 'text', layer: 'NUMARA', x: l.x + dx - l.t.length * l.h * .4, y: l.y - l.h / 2, h: l.h, text: l.t }); for (const r of t.cut) e.push({ type: 'pl', layer: 'KES', closed: true, pts: r.map(T) }); } }); return e;
 }
 /** preview: ekranda görünmesi için çizgiler kalınlaştırılır, renk site paletine çekilir */

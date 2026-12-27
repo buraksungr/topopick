@@ -1,7 +1,8 @@
-// Arka plandaki yavaş topografya çizgileri: hareketli bir yükseklik alanının eğrileri.
+// Arka plandaki akan topografya çizgileri: hareketli bir yükseklik alanının eğrileri.
+// "Hareketi azalt" açıksa durmaz, belirgin biçimde yavaşlar.
 export function startBackground(cv) {
   const g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)'), CELL = 22, LEVELS = [-1.5, -1.1, -.7, -.35, 0, .35, .7, 1.1, 1.5];
-  let w, h, nx, ny, f, t = 40, last = 0, on = true, raf = 0;
+  let w, h, nx, ny, f, t = 40, last = 0, gap = 30, on = true, raf = 0;
   const size = () => { const r = Math.min(devicePixelRatio || 1, 1.5); w = innerWidth; h = innerHeight; cv.width = w * r; cv.height = h * r; g.setTransform(r, 0, 0, r, 0, 0); nx = Math.ceil(w / CELL) + 2; ny = Math.ceil(h / CELL) + 2; f = new Float32Array(nx * ny); draw(); };
   const field = (x, y) => { const a = x + .6 * Math.sin(y * .9 + t * .05), b = y + .6 * Math.sin(x * .7 - t * .04); return Math.sin(a * 1.1 + t * .03) + Math.sin(b * 1.3 - t * .025) + .6 * Math.sin((a + b) * 1.7 + t * .04) + .3 * Math.sin((a - b) * 2.9 - t * .05); };
   function draw() {
@@ -18,9 +19,12 @@ export function startBackground(cv) {
       g.stroke();
     });
   }
-  const loop = now => { raf = requestAnimationFrame(loop); if (now - last < 50) return; t += Math.min(.2, (now - last) / 1000) * 1.6; last = now; draw(); };
-  const run = () => { cancelAnimationFrame(raf); if (on && !still.matches && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } };
-  addEventListener('resize', size); document.addEventListener('visibilitychange', run); still.addEventListener('change', run);
+  const loop = now => {
+    raf = requestAnimationFrame(loop); if (now - last < gap) return; t += Math.min(.1, (now - last) / 1000) * (still.matches ? 3 : 7); last = now;
+    const s = performance.now(); draw(); gap = performance.now() - s > 9 ? 60 : 30; // yavaş cihazda kare sayısı yarıya iner
+  };
+  const run = () => { cancelAnimationFrame(raf); if (on && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+  addEventListener('resize', size); document.addEventListener('visibilitychange', run);
   size(); run();
   return v => { on = v; run(); };
 }

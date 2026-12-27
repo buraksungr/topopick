@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { inRing, ringArea } from './geo.js';
 import { hash, rng, noiseData, obb, roofKind, plantTrees } from './scenery.js';
 
-const RAD = Math.PI / 180, SKYR = .44, SUNR = 1.75, AMB = .3; // SKYR gök, SUNR güneş ışınımı; AMB göğün gölgede de kalan payı
+const RAD = Math.PI / 180, SKYR = .37, SUNR = 2.05, AMB = .2, TREE_K = 1.4; // SKYR gök, SUNR güneş ışınımı; AMB göğün gölgede de kalan payı; TREE_K uzaktan hacim okunsun diye ağaç büyütme
 export const EXPOSURE = .7;
 const col = c => new THREE.Color(c), pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
 
@@ -150,7 +150,7 @@ export class Realistic {
     this.bU = { ...U, uTint: W() }; this.build = patch(std({ vertexColors: true, roughness: .82, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }), this.bU, { attr: 'aK', color: BUILD, emis: BUILD_E });
     this.rU = { ...U, uTint: W() }; this.roadM = patch(std({ polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), this.rU, { attr: 'aR', color: ROAD });
     this.tU = { ...U, uTint: W() }; this.treeM = patch(std({ vertexColors: true, shadowSide: THREE.DoubleSide }), this.tU, { color: TREE });
-    this.skirt = std({ color: '#8A7A62' }); this.floor = std({});
+    this.skirt = std({ color: '#8A7A62', emissive: '#3E372C' }); this.floor = std({});
     this.road = new THREE.Mesh(new THREE.BufferGeometry(), this.roadM); this.road.receiveShadow = true; this.road.frustumCulled = false; this.road.visible = false; M.scene.add(this.road);
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(size * 9, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uHor: U.uHor, uZen: U.uZen }, vertexShader: 'varying vec3 d;void main(){d=position.xzy*vec3(1.,-1.,1.);gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*vec3(position.x,position.y,position.z),1.);d=position;}', fragmentShader: 'uniform vec3 uHor,uZen;varying vec3 d;void main(){vec3 n=normalize(d);gl_FragColor=vec4(mix(uHor,uZen,pow(clamp(n.z,0.,1.),.45)),1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.dome.frustumCulled = false; this.dome.renderOrder = -10; this.dome.visible = false; M.scene.add(this.dome);
     this.fog = new THREE.Fog(0xffffff, 1, 2); this.meshes = []; this.geos = {};
@@ -182,12 +182,12 @@ export class Realistic {
     if (q < 2) { while (d && L.reduce((a, t) => a + num(t.sp, d), 0) > tris) d--; for (const k of SPECIES) if (by[k + 0]) { const l = by[k + 0]; delete by[k + 0]; by[k + d] = l; } }
     else { // render: ekranda büyük görünen ağaçlar ayrıntılı, uzaktakiler sade; üçgen bütçesi yakından uzağa harcanır
       const c = M.cam.position, v = new THREE.Vector3(), f = M.outH / 2 / Math.tan(M.cam.fov / 2 * RAD) ; for (const k in by) delete by[k]; let left = tris - L.length * 20;
-      for (const t of L) { v.set(t.x, t.y, M.z(t.x, t.y)); t.px = t.s * f / v.distanceTo(c); v.project(M.cam); if (Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.15 || v.z > 1) t.px = 0; }
+      for (const t of L) { v.set(t.x, t.y, M.z(t.x, t.y)); t.px = t.s * TREE_K * f / v.distanceTo(c); v.project(M.cam); if (Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.15 || v.z > 1) t.px = 0; }
       for (const t of [...L].sort((a, b) => b.px - a.px)) { let e = t.px > 13 ? 3 : t.px > 5 ? 2 : 1; while (e && num(t.sp, e) > left) e--; left -= num(t.sp, e); (by[t.sp + e] ||= []).push(t); }
     }
     this.detail = Object.fromEntries(Object.entries(by).map(([k, l]) => [k, l.length]));
     const m = new THREE.Matrix4(), e = new THREE.Euler(), o = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
-    for (const key in by) { const l = by[key], k = l[0].sp, I = new THREE.InstancedMesh(this.geos[key], this.treeM, l.length); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; l.forEach((t, i) => { e.set((t.c - .5) * .12, (t.r - .5) * .12, t.r * 6.283); m.compose(p.set(t.x, t.y, M.z(t.x, t.y) - .15), o.setFromEuler(e), s.set(t.s * (.88 + t.c * .24), t.s * (.88 + t.r * .24), t.s * (.82 + t.c * .4))); I.setMatrixAt(i, m); }); M.scene.add(I); this.meshes.push({ I, l, k }); }
+    for (const key in by) { const l = by[key], k = l[0].sp, I = new THREE.InstancedMesh(this.geos[key], this.treeM, l.length); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; l.forEach((t, i) => { e.set((t.c - .5) * .12, (t.r - .5) * .12, t.r * 6.283); m.compose(p.set(t.x, t.y, M.z(t.x, t.y) - .15), o.setFromEuler(e), s.set(t.s * (.88 + t.c * .24), t.s * (.88 + t.r * .24), t.s * (.86 + t.c * .5)).multiplyScalar(TREE_K)); I.setMatrixAt(i, m); }); M.scene.add(I); this.meshes.push({ I, l, k }); }
     this.colorTrees();
   }
   colorTrees() { const c = new THREE.Color(), sel = this.M.selected, T = this.M.S.model.trees, si = sel ? T.indexOf(sel) : -1, SEL = col('#E64A19').multiplyScalar(1.6); for (const { I, l, k } of this.meshes) { l.forEach((t, i) => I.setColorAt(i, t.ti === si ? SEL : c.copy(pick(TREEC[k], (t.r * 7.3 + t.c) % 1)).multiplyScalar(1.05 + t.c * .5))); I.instanceColor.needsUpdate = true; } }

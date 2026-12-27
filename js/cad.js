@@ -1,5 +1,5 @@
 // CAD varlıkları ve DXF (R12) çıktısı. DWG aynı varlık listesini kullanır.
-import { localToUTM } from './geo.js';
+import { localToUTM, labelSpots } from './geo.js';
 import { cadText } from './dwg.js';
 
 const COLORS = { EGRI_ANA: 7, EGRI_ARA: 8, EGRI_YAZI: 7, BINA: 30, YOL: 9, SU: 5, SINIR: 7, ARAZI: 7, IZGARA: 8, YAZI: 7, KES: 1, HIZA: 5, NUMARA: 3, TABAKA: 8 };
@@ -9,14 +9,8 @@ export function mapEntities({ area, dem, contours, osm }, withOSM = true) {
   const U = p => localToUTM(area, p[0], p[1]), out = [], H = area.half;
   out.push({ type: 'pl', layer: 'SINIR', closed: true, pts: [[-H, -H], [H, -H], [H, H], [-H, H]].map(U) });
   const th = area.size / 160;
-  for (const c of contours) {
-    out.push({ type: 'pl', layer: c.index ? 'EGRI_ANA' : 'EGRI_ARA', pts: c.pts.map(U), z: c.z, closed: c.closed });
-    if (c.index && c.pts.length > 24) {
-      const m = c.pts.length >> 1, [x, y] = c.pts[m], [a, b] = c.pts[m + 1]; let rot = Math.atan2(b - y, a - x);
-      if (rot > Math.PI / 2) rot -= Math.PI; if (rot < -Math.PI / 2) rot += Math.PI;
-      const u = U([x, y]); out.push({ type: 'text', layer: 'EGRI_YAZI', x: u[0], y: u[1], z: c.z, h: th, rot, text: String(c.z) });
-    }
-  }
+  for (const c of contours) out.push({ type: 'pl', layer: c.index ? 'EGRI_ANA' : 'EGRI_ARA', pts: c.pts.map(U), z: c.z, closed: c.closed });
+  for (const { p, rot, z } of labelSpots(contours, area.size)) { const u = U(p); out.push({ type: 'text', layer: 'EGRI_YAZI', x: u[0], y: u[1], z, h: th, rot, text: String(z) }); }
   if (withOSM && osm) {
     for (const b of osm.buildings) { const z = +dem.sample(...b.rings[0][0]).toFixed(2); for (const r of b.rings) out.push({ type: 'pl', layer: 'BINA', closed: true, z, pts: r.map(U) }); }
     for (const r of osm.roads) out.push({ type: 'pl', layer: 'YOL', pts: r.pts.map(U) });
