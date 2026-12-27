@@ -3,22 +3,23 @@ import { Model3D, LAYERS, DEFAULTS, seedTrees, treeSize, cleanRing } from './sce
 import { toast, download } from './app.js';
 import { busy, fname } from './map.js';
 const host = document.querySelector('#view3d'), KEY = 'tp-3d', FLOOR = 3;
-const load = () => { const d = DEFAULTS(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { for (const k of ['mode', 'sun', 'alt', 'shadow']) if (s[k] != null) d[k] = s[k]; for (const m of ['renkli', 'beyaz']) for (const [k] of LAYERS) Object.assign(d[m][k], s[m]?.[k]); } } catch { /* bozuk kayıt: varsayılan */ } return d; };
+const load = () => { const d = DEFAULTS(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { for (const k of ['mode', 'shadow', 'taban']) if (s[k] != null) d[k] = s[k]; if (s.suns) Object.assign(d.suns, s.suns); else if (s.sun != null) d.suns.renkli = d.suns.beyaz = [s.sun, s.alt]; [d.sun, d.alt] = d.suns[d.mode]; for (const m of ['gercekci', 'renkli', 'beyaz']) for (const [k] of LAYERS) Object.assign(d[m][k], s[m]?.[k]); } } catch { /* bozuk kayıt: varsayılan */ } return d; };
 
 export async function open3D(S) {
   const set = load(), save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...set, ex: undefined })); } catch { /* kayıt kapalı */ } };
   const rel = (S.dem.max - S.dem.min) / S.area.size; set.ex = S.ex3d ??= rel < .04 ? 2 : rel < .09 ? 1.5 : 1;
   S.model ||= { buildings: S.osm ? [...S.osm.buildings] : [], trees: seedTrees(S) }; const undo = [];
-  host.innerHTML = `<div class="top"><button class="btn" id="b3"><span class="arrow" aria-hidden="true">←</span> Harita</button><div class="seg" role="group" aria-label="Model görünümü"><button data-mode="renkli">Yumuşak renkli</button><button data-mode="beyaz">Beyaz maket</button></div></div>
+  host.innerHTML = `<div class="top"><button class="btn" id="b3"><span class="arrow" aria-hidden="true">←</span> Harita</button><div class="seg" role="group" aria-label="Model görünümü"><button data-mode="gercekci">Gerçekçi</button><button data-mode="renkli">Yumuşak renkli</button><button data-mode="beyaz">Beyaz maket</button></div></div>
   <details class="ref" ${innerWidth > 700 ? 'open' : ''}><summary>Uydu (referans)</summary><canvas width="336" height="336"></canvas><p>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</p></details>
-  <div class="tip" hidden></div>
+  <div class="shot" aria-hidden="true"></div><div class="tip" hidden></div>
   <aside class="p3">
     <div class="p-title">3D model</div>
     <fieldset><legend>Render boyutu</legend><div class="rs"><select id="rs" aria-label="Render boyutu"><option value="3840,2160">3840 × 2160</option><option value="3200,3200">3200 × 3200</option><option value="2400,3200">2400 × 3200</option><option value="6000,3375">6000 × 3375</option></select><button class="plain" id="dae">SketchUp .dae</button></div></fieldset>
     <button class="btn" id="png">Render al <span class="arrow" aria-hidden="true">↓</span></button><p class="note" id="prog" hidden></p>
+    <div class="two"><label class="row chk"><input type="checkbox" id="egri"><span>Eğri çizgileri</span></label><label class="row chk"><input type="checkbox" id="taban"><span>Taban</span></label></div>
+    <fieldset><legend>Kamera</legend><div class="two"><button class="plain" data-view="kus">Kuş bakışı</button><button class="plain" data-view="kirkbes">45°</button><button class="plain" data-view="alcak">Alçak açı</button><button class="plain" data-view="genel">Modelin tamamı</button></div></fieldset>
     <details open><summary>Işık ve bakış</summary><div>
-      ${[['sun', 'Güneş yönü', 0, 359, 1], ['alt', 'Güneş açısı', 8, 85, 1], ['shadow', 'Gölge', 0, 100, 1], ['ex', 'Düşey abartı', 1, 4, .1], ['az', 'Dönüş', 0, 359, 1], ['tilt', 'Bakış açısı', 3, 89, 1]].map(([k, n, a, b, s]) => `<label class="row sl"><span>${n}</span><input type="range" data-r="${k}" min="${a}" max="${b}" step="${s}"><output></output></label>`).join('')}
-      <div class="grid3"><button class="plain" data-view="izo">Genel</button><button class="plain" data-view="ust">Üstten</button><button class="plain" data-view="alcak">Alçak</button></div></div></details>
+      ${[['sun', 'Güneş yönü', 0, 359, 1], ['alt', 'Güneş açısı', 8, 85, 1], ['shadow', 'Gölge', 0, 100, 1], ['ex', 'Düşey abartı', 1, 4, .1], ['az', 'Dönüş', 0, 359, 1], ['tilt', 'Bakış açısı', 3, 89, 1]].map(([k, n, a, b, s]) => `<label class="row sl"><span>${n}</span><input type="range" data-r="${k}" min="${a}" max="${b}" step="${s}"><output></output></label>`).join('')}</div></details>
     <details><summary>Bina ve ağaç düzenle</summary><div>
       <div class="two"><button class="plain" data-tool="sec">Seç ve sil</button><button class="plain" data-tool="bina">Bina çiz</button><button class="plain" data-tool="agac">Ağaç fırçası</button><button class="plain" data-tool="silgi">Ağaç silgisi</button></div>
       <label class="row" id="katrow"><span>Kat sayısı</span><input type="number" id="kat" min="1" max="120" value="4" style="width:84px"></label>
@@ -31,20 +32,22 @@ export async function open3D(S) {
   host.hidden = false; const $ = s => host.querySelector(s), $$ = s => host.querySelectorAll(s);
   let M; try { M = new Model3D(host, S, set); } catch (e) { host.hidden = true; host.innerHTML = ''; throw e; }
   if (new URLSearchParams(location.search).has('test')) window.__m = M;
-  const p3 = $('.p3'), pad = () => innerWidth <= 700 ? M.setPad(0, p3.offsetHeight) : M.setPad(p3.offsetWidth + 24, 0); pad(); M.view('izo'); addEventListener('resize', pad);
+  const p3 = $('.p3'), pad = () => innerWidth <= 700 ? M.setPad(0, p3.offsetHeight) : M.setPad(p3.offsetWidth + 24, 0); M.onframe = f => Object.assign($('.shot').style, { width: f.w + 'px', height: f.h + 'px', left: f.x - f.w / 2 + 'px', top: f.y - f.h / 2 + 'px' }); pad(); M.view('kirkbes');
+  $('#rs').onchange = e => { const [w, h] = e.target.value.split(',').map(Number); M.setAspect(w / h); }; addEventListener('resize', pad);
 
   // --- ayarlar
   const fmt = { sun: v => v + '°', alt: v => v + '°', shadow: v => '%' + v, ex: v => (+v).toLocaleString('tr-TR') + '×', az: v => v + '°', tilt: v => v + '°' };
   const sync = () => { const [az, tilt] = M.angles(); $$('[data-r]').forEach(i => { const k = i.dataset.r, v = k === 'az' ? az : k === 'tilt' ? tilt : set[k]; i.value = v; i.nextElementSibling.textContent = fmt[k](v); }); }; M.onview = sync;
-  let exT; $$('[data-r]').forEach(i => i.oninput = () => { const k = i.dataset.r, v = +i.value; if (k === 'az') M.orbit(v, 90 - M.angles()[1]); else if (k === 'tilt') M.orbit(M.angles()[0], 90 - v); else { set[k] = v; if (k === 'ex') { S.ex3d = v; clearTimeout(exT); exT = setTimeout(() => M.relief(), 60); } else M.light(); save(); } i.nextElementSibling.textContent = fmt[k](v); });
+  let exT; $$('[data-r]').forEach(i => i.oninput = () => { const k = i.dataset.r, v = +i.value; if (k === 'az' || k === 'tilt') M.vname = null; if (k === 'az') M.orbit(v, 90 - M.angles()[1]); else if (k === 'tilt') M.orbit(M.angles()[0], 90 - v); else { set[k] = v; if (k === 'ex') { S.ex3d = v; clearTimeout(exT); exT = setTimeout(() => M.relief(), 60); } else M.light(); set.suns[set.mode] = [set.sun, set.alt]; save(); } i.nextElementSibling.textContent = fmt[k](v); });
   $$('[data-view]').forEach(b => b.onclick = () => M.view(b.dataset.view));
   const lays = () => {
-    $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === set.mode));
+    $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === set.mode)); $('#egri').checked = M.colors.egri.visible; $('#taban').checked = set.taban;
     $('#lays').innerHTML = LAYERS.map(([k, n]) => { const l = M.colors[k]; return `<div class="lay" data-l="${k}"><input type="checkbox" ${l.visible ? 'checked' : ''} aria-label="${n} görünsün"><input type="color" value="${l.color.toLowerCase()}" aria-label="${n} rengi"><span>${n}</span><input type="range" min="0" max="100" value="${l.opacity * 100}" aria-label="${n} opaklığı"></div>`; }).join('') + '<button class="plain" id="reset">Varsayılana dön</button>';
-    $('#reset').onclick = () => { const d = DEFAULTS(); set[set.mode] = d[set.mode]; Object.assign(set, { sun: d.sun, alt: d.alt, shadow: d.shadow }); save(); lays(); sync(); M.light(); M.style(); };
+    $('#reset').onclick = () => { const d = DEFAULTS(); set[set.mode] = d[set.mode]; set.suns[set.mode] = d.suns[set.mode]; Object.assign(set, { sun: d.suns[set.mode][0], alt: d.suns[set.mode][1], shadow: d.shadow, taban: d.taban }); save(); lays(); sync(); M.light(); M.style(); };
   };
-  let stT; $('#lays').oninput = e => { const l = M.colors[e.target.closest('[data-l]').dataset.l]; if (e.target.type === 'checkbox') l.visible = e.target.checked; else if (e.target.type === 'color') l.color = e.target.value; else l.opacity = e.target.value / 100; save(); clearTimeout(stT); stT = setTimeout(() => M.style(), 40); };
-  $$('[data-mode]').forEach(b => b.onclick = () => { set.mode = b.dataset.mode; save(); lays(); M.style(); }); lays(); sync();
+  let stT; $('#lays').oninput = e => { const l = M.colors[e.target.closest('[data-l]').dataset.l]; if (e.target.type === 'checkbox') { l.visible = e.target.checked; $('#egri').checked = M.colors.egri.visible; } else if (e.target.type === 'color') l.color = e.target.value; else l.opacity = e.target.value / 100; save(); clearTimeout(stT); stT = setTimeout(() => M.style(), 40); };
+  $$('[data-mode]').forEach(b => b.onclick = () => { set.mode = b.dataset.mode; [set.sun, set.alt] = set.suns[set.mode]; save(); lays(); M.setMode(); sync(); }); lays(); sync();
+  $('#egri').onchange = e => { M.colors.egri.visible = e.target.checked; save(); lays(); M.vis(); M.touch(); }; $('#taban').onchange = e => { set.taban = e.target.checked; save(); M.vis(); M.touch(); };
 
   // --- düzenleme
   let tool = null, draft = [], paint = false, last = null; const cv = M.r.domElement, tip = $('.tip'), D = S.model;

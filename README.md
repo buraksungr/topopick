@@ -2,13 +2,14 @@
 
 Haritadan alan seç, eş yükselti eğrili topografya haritasını indir. Ücretsiz, üyeliksiz, tarayıcıda çalışır.
 
-![TopoPick 3D render](assets/render-renkli.webp)
+![TopoPick 3D render](assets/render-gercekci.webp)
 
 ## Ne yapar
 
 - **Harita:** 300 m ile 8 km arasında kare alan; otomatik ya da 5, 10, 25, 50, 100 m eğri aralığı.
 - **İndirme:** ölçekli PDF, DWG (AutoCAD 2000 biçimi), DXF ve JPEG. Bina, yol, su ve eğriler ayrı katmandadır; koordinatlar WGS84 / UTM, birim metredir.
-- **3D ve render:** arazi, eğri, ağaç, su, yol ve bina kütleleri veriden çizilir. Renk, ışık, bina ve ağaç düzenlenir. En az 3000 px PNG ve metre ölçekli `.dae`.
+- **3D ve render:** arazi, eğri, ağaç, su, yol ve bina kütleleri veriden çizilir. Renk, ışık, bina ve ağaç düzenlenir. Üç görünüm var: Gerçekçi, Yumuşak renkli, Beyaz maket. Hazır kamera açıları kareyi doldurur; eğri çizgileri ve taban açılıp kapanır. En az 3000 px PNG ve metre ölçekli `.dae`.
+- **Gerçekçi görünüm:** çim, orman toprağı, kaya, asfalt ve su dokuları ile ağaç ve çatı modelleri kodla üretilir. Dış doku, hazır model ya da uydu fotoğrafı kullanılmaz. Çatı tipi, cephe rengi ve pencereler temsilîdir.
 - **Maket modu:** ölçek ve karton kalınlığına göre numaralı katmanlar, hiza çizgileri, tabaka sayısı; lazer kesim için DXF ve SVG.
 - **Kesit, eğim haritası ve hazır pafta.**
 

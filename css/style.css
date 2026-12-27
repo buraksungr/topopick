@@ -124,7 +124,8 @@ input[type=text],input[type=number],select{width:100%;border:1px solid var(--hai
 .ref{position:absolute;left:16px;bottom:16px;width:168px;border:1px solid var(--ink);background:#FDFCFA;z-index:2}.ref summary{font-size:12px;padding:4px 8px;cursor:pointer}.ref canvas{display:block;width:100%;aspect-ratio:1}.ref p{font-size:9.5px;line-height:1.3;padding:3px 6px;color:var(--mute)}
 .tip{position:absolute;left:50%;transform:translateX(-50%);bottom:20px;background:var(--ink);color:var(--cream);padding:8px 14px;font-size:13.5px;z-index:2;max-width:calc(100vw - 740px);min-width:240px;text-align:center}
 .plain{border:1px solid var(--hair);background:none;padding:9px 10px;font-size:13.5px}.plain:hover:not(:disabled){border-color:var(--ink)}.plain[aria-pressed=true]{background:var(--ink);color:var(--cream)}.plain:disabled{opacity:.4;cursor:default}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.shot{position:absolute;pointer-events:none;outline:1px solid rgba(26,26,26,.55);box-shadow:0 0 0 9999px rgba(247,245,240,.42);z-index:1}#view3d{overflow:hidden}
+.row.chk{grid-template-columns:auto 1fr;gap:8px;cursor:pointer}
 
 @media (max-width:900px){
   .steps{grid-template-columns:1fr 1fr}.steps li:nth-child(3){border-left:0}.steps li:nth-child(n+3){border-top:1px solid var(--hair)}.steps li:nth-child(3)::before{display:none}
@@ -142,7 +143,7 @@ input[type=text],input[type=number],select{width:100%;border:1px solid var(--hai
   .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:var(--panel-h,0)!important}
   #view3d .top{left:10px;top:10px;right:10px;gap:6px}#view3d .top .seg button{padding-inline:10px}
   .p3{left:0;right:0;top:auto;bottom:0;width:auto;max-height:42dvh;border-width:1px 0 0}
-  .ref{left:auto;right:10px;top:62px;bottom:auto;width:104px}.ref p{display:none}
+  .ref{left:auto;right:10px;top:108px;bottom:auto;width:104px}.ref p{display:none}
   .tip{bottom:calc(42dvh + 10px);max-width:calc(100vw - 20px)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}.spin::after{animation-duration:4s}}
