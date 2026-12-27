@@ -10,66 +10,78 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/instrument-sans-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
+<script>/* Türkçe dışındaki dilde, çeviri gelene kadar Türkçe metin görünmesin */
+try { if (!/^tr/i.test(localStorage.getItem('tp-dil') || navigator.language)) document.documentElement.className = 'wait'; } catch { /* kayıt kapalı */ }</script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","pbf":"./vendor/mvt/pbf.js","@mapbox/vector-tile":"./vendor/mvt/vector-tile.js","@mapbox/point-geometry":"./vendor/mvt/point-geometry.js"}}</script>
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
+<label id="lang"><span aria-hidden="true">TR</span><select aria-label="Dil" data-i18n-at="aria-label:h_lang"></select></label>
 
 <main id="site">
   <section class="hero">
     <h1 lang="en">TOPOPICK</h1>
-    <button class="btn btn-xl" data-open>Topografyanı oluştur <span class="arrow" aria-hidden="true">→</span></button>
-    <p>Alanı seç, eğrili haritanı indir. Ücretsiz, üyeliksiz.</p>
+    <button class="btn btn-xl" data-open><span data-i18n="h_create">Topografyanı oluştur</span> <span class="arrow" aria-hidden="true">→</span></button>
+    <div class="hero-low">
+      <p data-i18n="h_sub">Alanı seç, eğrili haritanı indir. Ücretsiz, üyeliksiz.</p>
+      <ul class="feats" aria-label="Özellikler" data-i18n-at="aria-label:h_feats">
+        <li><b data-i18n="h_f1">3D render al</b><span data-i18n="h_f1b">3000 px üstü</span></li>
+        <li><b data-i18n="h_f2">DWG indir</b><span>AutoCAD</span></li>
+        <li><b data-i18n="h_f3">SketchUp modeli indir</b><span>.dae</span></li>
+        <li><b data-i18n="h_f4">PDF hazır pafta</b></li>
+        <li><b data-i18n="h_f5">Lazer kesim maket dosyası</b></li>
+      </ul>
+    </div>
   </section>
 
   <div class="frame">
     <section class="statement">
-      <span class="tag">[ 01 / Nasıl çalışır ]</span>
-      <h2>USGS ve QGIS ile uğraşma. <em>Alanı seç, haritayı al.</em></h2>
+      <span class="tag" data-i18n="h_how">[ 01 / Nasıl çalışır ]</span>
+      <h2 data-i18n="h_head">Alanı seç, haritayı al.</h2>
     </section>
     <ol class="steps">
-      <li><svg viewBox="0 0 64 64"><path d="M32 2v60M2 32h60M14 14h36v36H14zM22 22h36v36H22z"/><circle cx="32" cy="32" r="8"/></svg><h3>Haritayı aç</h3><p>Yer adı yaz ya da haritayı kaydır. Uydu ve çizgili harita arasında geç.</p></li>
-      <li><svg viewBox="0 0 64 64"><path d="M32 2v60M2 32h60M12 24V12h12M40 12h12v12M52 40v12H40M24 52H12V40"/><circle cx="32" cy="32" r="8"/></svg><h3>Alanı çerçevele</h3><p>Çerçeve sabit durur. Haritayı altından kaydırıp proje alanını içine al.</p></li>
-      <li><svg viewBox="0 0 64 64"><path d="M32 2v60M2 32h60"/><ellipse cx="32" cy="32" rx="25" ry="20"/><ellipse cx="34" cy="31" rx="16" ry="12"/><ellipse cx="35" cy="30" rx="7" ry="5"/></svg><h3>Eğrileri oluştur</h3><p>Aralığı otomatik bırak ya da 5 ile 100 m arasında seç. Eğriler yerine oturur.</p></li>
-      <li><svg viewBox="0 0 64 64"><path d="M32 2v60M2 32h60M16 12h24l10 10v30H16zM40 12v10h10M24 38l8 8 8-8"/></svg><h3>İndir</h3><p>Dosyan metre ölçekli ve koordinatlı gelir. Çizime hemen başla.</p></li>
+      <li><b class="no" aria-hidden="true">01</b><h3 data-i18n="h_s1">Haritayı aç</h3><p data-i18n="h_s1p">Yer adı yaz ya da haritayı kaydır. Uydu ve çizgili harita arasında geç.</p></li>
+      <li><b class="no" aria-hidden="true">02</b><h3 data-i18n="h_s2">Alanı çerçevele</h3><p data-i18n="h_s2p">Çerçeve sabit durur. Haritayı altından kaydırıp proje alanını içine al.</p></li>
+      <li><b class="no" aria-hidden="true">03</b><h3 data-i18n="h_s3">Eğrileri oluştur</h3><p data-i18n="h_s3p">Aralığı otomatik bırak ya da 5 ile 100 m arasında seç. Eğriler yerine oturur.</p></li>
+      <li><b class="no" aria-hidden="true">04</b><h3 data-i18n="h_s4">İndir</h3><p data-i18n="h_s4p">Dosyan metre ölçekli ve koordinatlı gelir. Çizime hemen başla.</p></li>
     </ol>
 
-    <div class="bar"><span class="tag">[ 02 / İndirme formatları ]</span></div>
+    <div class="bar"><span class="tag" data-i18n="h_fmt">[ 02 / İndirme formatları ]</span></div>
     <ul class="formats">
-      <li><b>PDF</b><span>Ölçekli harita ve hazır pafta</span></li>
-      <li><b>DWG</b><span>AutoCAD, ayrı katmanlar</span></li>
-      <li><b>JPEG</b><span>Sunum ve rapor için</span></li>
-      <li><b>PNG</b><span>3000 px üstü 3D render</span></li>
-      <li><b>DAE</b><span>SketchUp, metre ölçekli</span></li>
-      <li><b>DXF, SVG</b><span>Lazer kesim ve kesit</span></li>
+      <li><b>PDF</b><span data-i18n="h_p1">Ölçekli harita ve hazır pafta</span></li>
+      <li><b>DWG</b><span data-i18n="h_p2">AutoCAD, ayrı katmanlar</span></li>
+      <li><b>JPEG</b><span data-i18n="h_p3">Sunum ve rapor için</span></li>
+      <li><b>PNG</b><span data-i18n="h_p4">3000 px üstü 3D render</span></li>
+      <li><b>DAE</b><span data-i18n="h_p5">SketchUp, metre ölçekli</span></li>
+      <li><b>DXF, SVG</b><span data-i18n="h_p6">Lazer kesim ve kesit</span></li>
     </ul>
 
     <section class="three">
       <div class="three-head">
-        <span class="tag">[ 03 / 3D ve render ]</span>
-        <h2>Uydu fotoğrafı değil, baştan çizilmiş model.</h2>
+        <span class="tag" data-i18n="h_3tag">[ 03 / 3D ve render ]</span>
+        <h2 data-i18n="h_3h">Uydu fotoğrafı değil, baştan çizilmiş model.</h2>
         <div class="three-side">
-          <p>Arazi, eğriler, ağaçlar, su, yollar ve bina kütleleri harita verisinden kurulur. Güneşi çevir, rengi değiştir, bina ekle ya da sil, render al.</p>
-          <div class="seg" role="group" aria-label="Render görünümü"><button data-shot="gercekci" aria-pressed="true">Gerçekçi</button><button data-shot="renkli" aria-pressed="false">Yumuşak renkli</button><button data-shot="beyaz" aria-pressed="false">Beyaz maket</button></div>
+          <p data-i18n="h_3p">Arazi, eğriler, ağaçlar, su, yollar ve bina kütleleri harita verisinden kurulur. Güneşi çevir, rengi değiştir, bina ekle ya da sil, render al.</p>
+          <div class="seg" role="group" aria-label="Render görünümü" data-i18n-at="aria-label:look"><button data-shot="gercekci" aria-pressed="true" data-i18n="m_real">Gerçekçi</button><button data-shot="renkli" aria-pressed="false" data-i18n="m_soft">Yumuşak renkli</button><button data-shot="beyaz" aria-pressed="false" data-i18n="m_white">Beyaz maket</button></div>
         </div>
       </div>
-      <figure><img data-shot-img="gercekci" src="assets/render-gercekci.webp" width="2000" height="1125" alt="TopoPick ile alınmış gerçekçi 3D arazi renderı"><img data-shot-img="renkli" src="assets/render-renkli.webp" width="2000" height="1125" loading="lazy" alt="Aynı arazinin yumuşak renkli renderı" hidden><img data-shot-img="beyaz" src="assets/render-beyaz.webp" width="2000" height="1125" loading="lazy" alt="Aynı arazinin beyaz maket renderı" hidden></figure>
+      <figure><img data-shot-img="gercekci" src="assets/render-gercekci.webp" width="2000" height="1125" data-i18n-at="alt:h_a1" alt="TopoPick ile alınmış gerçekçi 3D arazi renderı"><img data-shot-img="renkli" src="assets/render-renkli.webp" width="2000" height="1125" loading="lazy" data-i18n-at="alt:h_a2" alt="Aynı arazinin yumuşak renkli renderı" hidden><img data-shot-img="beyaz" src="assets/render-beyaz.webp" width="2000" height="1125" loading="lazy" data-i18n-at="alt:h_a3" alt="Aynı arazinin beyaz maket renderı" hidden></figure>
     </section>
 
     <section class="maket">
-      <div class="c1"><span class="tag">[ 04 / Maket modu ]</span></div>
-      <div class="c2"><img src="assets/maket.svg" alt="Eğrilerden kesilmiş maket katmanlarının ayrık çizimi" width="600" height="560" loading="lazy"></div>
-      <div class="c3"><h2>Kartonu kes, üst üste koy.</h2><p>Ölçeği ve karton kalınlığını seç. Her katman numaralı gelir, üstüne bir sonraki katmanın yeri çizilir. Lazer kesim için DXF ve SVG indir, kaç tabaka gerektiğini gör.</p></div>
+      <div class="c1"><span class="tag" data-i18n="h_mtag">[ 04 / Maket modu ]</span></div>
+      <div class="c2"><img src="assets/maket.svg" data-i18n-at="alt:h_ma" alt="Eğrilerden kesilmiş maket katmanlarının ayrık çizimi" width="600" height="560" loading="lazy"></div>
+      <div class="c3"><h2 data-i18n="h_mh">Kartonu kes, üst üste koy.</h2><p data-i18n="h_mp">Ölçeği ve karton kalınlığını seç. Her katman numaralı gelir, üstüne bir sonraki katmanın yeri çizilir. Lazer kesim için DXF ve SVG indir, kaç tabaka gerektiğini gör.</p></div>
     </section>
 
     <section class="cta">
-      <h2>Alanın hazır, haritanı oluştur.</h2>
-      <button class="btn btn-dark" data-open>Topografyanı oluştur <span class="arrow" aria-hidden="true">→</span></button>
+      <h2 data-i18n="h_cta">Alanın hazır, haritanı oluştur.</h2>
+      <button class="btn btn-dark" data-open><span data-i18n="h_create">Topografyanı oluştur</span> <span class="arrow" aria-hidden="true">→</span></button>
     </section>
     <footer>
-      <p>Yükseklik verisi yaklaşık 30 m hassasiyetlidir ve resmî ölçüm yerine geçmez. Uygulama projesi için onaylı halihazır harita kullan.</p>
-      <p>Yükseklik: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen/AWS), SRTM ve GMTED2010 (USGS), ETOPO1 (NOAA). Harita: <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, veri <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap katkıcıları</a>. Uydu: <a href="https://cloudless.eox.at">EOxCloudless</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017). Arama: <a href="https://photon.komoot.io">Photon</a>.</p>
+      <p data-i18n="h_foot1">Yükseklik verisi yaklaşık 30 m hassasiyetlidir ve resmî ölçüm yerine geçmez. Uygulama projesi için onaylı halihazır harita kullan.</p>
+      <p data-i18n-html="h_foot2">Yükseklik: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen/AWS), SRTM ve GMTED2010 (USGS), ETOPO1 (NOAA). Harita: <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, veri <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap katkıcıları</a>. Uydu: <a href="https://cloudless.eox.at">EOxCloudless</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017). Arama: <a href="https://photon.komoot.io">Photon</a>.</p>
     </footer>
   </div>
 </main>
@@ -77,9 +89,9 @@
 <div id="app" hidden>
   <div id="map"></div>
   <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span id="frame-size"></span></div>
-  <button id="back" class="btn btn-s"><span class="arrow" aria-hidden="true">←</span> Geri</button>
-  <form id="search" role="search"><input type="search" placeholder="Yer ara: ilçe, mahalle, dağ" aria-label="Yer ara" autocomplete="off" enterkeyhint="search"><button aria-label="Ara"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg></button><ul id="results" hidden></ul></form>
-  <div id="base" class="seg" role="group" aria-label="Harita türü"><button data-base="line" aria-pressed="true">Çizgili</button><button data-base="sat" aria-pressed="false">Uydu</button></div>
+  <button id="back" class="btn btn-s"><span class="arrow" aria-hidden="true">←</span> <span data-i18n="back">Geri</span></button>
+  <form id="search" role="search"><input type="search" placeholder="Yer ara: ilçe, mahalle, dağ" aria-label="Yer ara" data-i18n-at="placeholder:h_search,aria-label:h_searcha" autocomplete="off" enterkeyhint="search"><button aria-label="Ara" data-i18n-at="aria-label:h_go"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg></button><ul id="results" hidden></ul></form>
+  <div id="base" class="seg" role="group" aria-label="Harita türü" data-i18n-at="aria-label:h_base"><button data-base="line" aria-pressed="true" data-i18n="h_line">Çizgili</button><button data-base="sat" aria-pressed="false" data-i18n="h_sat">Uydu</button></div>
   <aside id="panel" aria-live="polite"></aside>
 </div>
 <div id="view3d" hidden></div>

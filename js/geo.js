@@ -11,6 +11,17 @@ export function makeArea(west, east, lat) {
   return { cx, cy, M, size, half: size / 2, lng: (cx - 0.5) * 360, lat, toLL, fromMerc: (mx, my) => [(mx - cx) * M, (cy - my) * M], zone: utmZone((cx - 0.5) * 360) };
 }
 
+/** Merkezi ve kenarı (metre) bilinen alan */
+export const areaAt = (lat, lng, size) => { const d = size / (C * Math.cos(lat / R2D)) * 180; return makeArea(lng - d, lng + d, lat); };
+export const MIN = 300, MAX = 8000;
+/** Alanın linkteki yazımı: #harita=enlem,boylam,kenar[,aralık]. Aralık varsa link hazır haritayı açar. */
+export const writeLink = (a, interval) => `#harita=${[a.lat.toFixed(6), a.lng.toFixed(6), Math.round(a.size), interval].filter(v => v != null).join(',')}`;
+export function readLink(hash) {
+  const m = /^#harita=(-?[\d.]+),(-?[\d.]+),(\d+)(?:,(auto|\d+))?$/.exec(hash.replace(/%2C/gi, ',')); if (!m) return null;
+  const [lat, lng, size] = m.slice(1, 4).map(Number); if (!(Math.abs(lat) <= 84 && Math.abs(lng) <= 180 && size >= MIN && size <= MAX)) return null;
+  return { lat, lng, size, interval: !m[4] ? null : INTERVALS.includes(+m[4]) ? +m[4] : 'auto' };
+}
+
 export const utmZone = lng => Math.floor((lng + 180) / 6) + 1;
 /** WGS84 -> UTM (metre) */
 export function toUTM(lng, lat, zone) {
@@ -109,8 +120,24 @@ export function contours(dem, interval) {
   return out;
 }
 
-/** Eğim yüzdesi (Horn) ve sınıf dağılımı */
-export const SLOPES = [['%0-10', '#F7F5F0'], ['%10-20', '#F4BBA5'], ['%20-30', '#E64A19'], ['%30 üstü', '#1A1A1A']];
+/** Ana eğrilerdeki kot yazılarının yerleri: eğri boyunca sık, birbirinden en az gap metre uzak */
+export function labelSpots(list, size) {
+  const every = size / 6, gap = size / 13, edge = size / 2 - size / 40, out = [];
+  for (const c of list) if (c.index) {
+    const P = c.closed ? [...c.pts, c.pts[0]] : c.pts, D = [0]; for (let i = 1; i < P.length; i++) D.push(D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const len = D.at(-1), w = size / 34; if (len < size / 9) continue; const n = Math.max(1, Math.round(len / every));
+    const at = s => { let i = 1; while (i < P.length - 1 && D[i] < s) i++; const t = (s - D[i - 1]) / (D[i] - D[i - 1] || 1); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t]; };
+    for (let k = 0; k < n; k++) for (const o of [0, .15, -.15, .3, -.3]) {
+      const s = (k + .5 + o) * len / n, p = at(s), a = at(Math.max(0, s - w / 2)), b = at(Math.min(len, s + w / 2)), d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (Math.abs(p[0]) > edge || Math.abs(p[1]) > edge || d < w * .85 || out.some(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < gap)) continue; // kenar, keskin dönüş, komşu yazı
+      let r = Math.atan2(b[1] - a[1], b[0] - a[0]); if (r > Math.PI / 2) r -= Math.PI; if (r < -Math.PI / 2) r += Math.PI; out.push({ p, rot: r, z: c.z }); break;
+    }
+  }
+  return out;
+}
+
+/** Eğim yüzdesi (Horn) ve sınıf dağılımı. Renkler: %0-10, %10-20, %20-30, %30 üstü */
+export const SLOPES = ['#F7F5F0', '#F4BBA5', '#E64A19', '#1A1A1A'];
 export function slope(dem) {
   const { h, n, step } = dem, cls = new Uint8Array(n * n), share = [0, 0, 0, 0], c = v => v < 0 ? 0 : v >= n ? n - 1 : v;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {

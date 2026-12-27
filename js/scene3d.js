@@ -7,18 +7,19 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { Realistic, buildingGeometry, EXPOSURE } from './realistic.js';
 import { inRing, clipRing, ringArea } from './geo.js';
+import { t } from './i18n.js';
 
-export const LAYERS = [['zemin', 'Zemin'], ['yesil', 'Yeşil alan'], ['agac', 'Ağaç'], ['su', 'Su'], ['yol', 'Yol'], ['bina', 'Bina'], ['egri', 'Eğri']];
-const L = (...c) => Object.fromEntries(LAYERS.map(([k], i) => [k, { color: c[i], opacity: 1, visible: true }]));
+export const LAYERS = ['zemin', 'yesil', 'agac', 'su', 'yol', 'bina', 'egri'];
+const L = (...c) => Object.fromEntries(LAYERS.map((k, i) => [k, { color: c[i], opacity: 1, visible: true }]));
 export const DEFAULTS = () => ({
   mode: 'gercekci', taban: true,
   gercekci: { ...L('#B5A98A', '#7F8F55', '#5B7038', '#4C6B78', '#5E5E61', '#D9D0C2', '#3A3A3A'), egri: { color: '#3A3A3A', opacity: .8, visible: false } },
   renkli: L('#F1EEE6', '#B9C4AE', '#A3B196', '#9FB0BC', '#D6D6D3', '#FBF5EA', '#4A4A4A'),
-  beyaz: L('#F3F1EB', '#EAE8E1', '#F6F4EF', '#DEDDD8', '#FBFAF7', '#FCFBF8', '#8F8C85'),
-  // gerçekçi modda güneş güneybatıda; diğer modlarda harita geleneği olan kuzeybatı ışığı
-  sun: 225, alt: 40, suns: { gercekci: [225, 40], renkli: [315, 42], beyaz: [315, 42] }, shadow: 85, ex: null
+  beyaz: { ...L('#E9E6DE', '#E1DED5', '#F1EFE9', '#D3D1CA', '#F2F0EA', '#FFFFFF', '#77736B'), egri: { color: '#77736B', opacity: .7, visible: false } },
+  // gerçekçi modda güneş batıda, gölgeler yana düşüp görünür; diğer modlarda harita geleneği olan kuzeybatı ışığı
+  sun: 285, alt: 32, suns: { gercekci: [285, 32], renkli: [315, 42], beyaz: [315, 34] }, shadow: 92, ex: null
 });
-const BG = '#F7F5F0', SEL = '#E64A19', RAD = Math.PI / 180, SKY = .5, SUN = .43;
+const BG = '#F7F5F0', SEL = '#E64A19', RAD = Math.PI / 180, SKY = .5, SUN = .43, W_SKY = .36, W_SUN = .6; // W_: beyaz makette biçimi ışık ve gölge anlatır
 
 /** Yeşil alanlara simgesel ağaç yerleştirir (konumlar temsilîdir). */
 export function seedTrees(S) {
@@ -90,10 +91,11 @@ export class Model3D {
   z(x, y) { return (this.S.dem.sample(x, y) - this.S.dem.min) * this.set.ex; }
   get colors() { return this.set[this.set.mode]; }
 
+  get skyK() { return this.set.mode === 'beyaz' ? W_SKY : SKY; }
   get real() { return this.set.mode === 'gercekci'; }
   /** Görünüm değişince malzemeleri ve ona bağlı geometriyi değiştirir */
   setMode() {
-    const on = this.real; if (on) this.R ||= new Realistic(this); if (this.was === on) return this.style(); this.was = on; this.q = this.mobile ? 0 : 1; const R = this.R, F = this.flat;
+    const on = this.real; if (on) this.R ||= new Realistic(this); if (this.was === on) { this.light(); return this.style(); } this.was = on; this.q = this.mobile ? 0 : 1; const R = this.R, F = this.flat;
     Object.entries(on ? { terrain: R.ground, bMesh: R.build, skirt: R.skirt, plane: R.floor } : F).forEach(([k, m]) => this[k].material = m);
     if (R) { R.dome.visible = on; if (!on) { R.clearTrees(); R.road.visible = false; } } this.scene.fog = on ? R.fog : null; this.scene.background = on ? null : new THREE.Color(BG);
     this.r.toneMapping = on ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; this.r.toneMappingExposure = this.outM.uniforms.k.value = on ? EXPOSURE : 0; if (!on) for (const l of [this.sun, this.hemi]) l.color.set(0xffffff);
@@ -170,20 +172,28 @@ export class Model3D {
   aim(v) { const c = this.ctl.target.z * .5; this.sun.target.position.set(0, 0, c); this.sun.target.updateMatrixWorld(); this.sun.position.copy(v).multiplyScalar(this.size * 2).add(this.sun.target.position); }
   light() {
     if (this.real) { this.R.light(this.set); this.sun.shadow.intensity = this.set.shadow / 100; this.light0(); return this.touch(); }
-    const s = Math.sin(this.set.alt * RAD); this.sunI = Math.PI * SUN / Math.max(.34, s); this.E = this.sunI / Math.PI * s + SKY;
-    this.sun.intensity = this.sunI; this.sun.shadow.intensity = this.set.shadow / 100; this.aim(this.dir(this.set.sun, this.set.alt)); this.hemi.intensity = Math.PI * SKY; this.plane.material.color.set(BG).multiplyScalar(1 / this.E); this.touch();
+    const s = Math.sin(this.set.alt * RAD); this.sunI = Math.PI * (this.set.mode === 'beyaz' ? W_SUN : SUN) / Math.max(.34, s); this.E = this.sunI / Math.PI * s + this.skyK;
+    this.sun.intensity = this.sunI; this.sun.shadow.intensity = this.set.shadow / 100; this.aim(this.dir(this.set.sun, this.set.alt)); this.hemi.intensity = Math.PI * this.skyK; this.plane.material.color.set(BG).multiplyScalar(1 / this.E); this.touch();
   }
 
   /** pad: panelin kapattığı sağ ve alt piksel */
   setPad(right, bottom) { this.pad = [right, bottom]; this.resize(); }
   resize() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.W = w; this.H = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; const [R, B] = this.pad; this.cam.setViewOffset(w, h, R / 2, B / 2, w, h); this.cam.updateProjectionMatrix(); this.free?.dispose(); this.free = null; this.touch(true); this.onframe?.(this.frameBox()); if (this.vname) this.view(this.vname); }
   /** Seçili render oranının ekranda görünen alana sığan karesi (piksel) */
-  frameBox() { const vw = Math.max(40, this.W - this.pad[0]), vh = Math.max(40, this.H - this.pad[1]), w = Math.min(vw, vh * this.asp); return { w, h: w / this.asp, x: vw / 2, y: vh / 2 }; }
+  frameBox() { const vw = Math.max(40, this.W - this.pad[0]), vh = Math.max(40, this.H - this.pad[1]), w = Math.min(vw - 28, (vh - 28) * this.asp); return { w, h: w / this.asp, x: vw / 2, y: vh / 2 }; }
   setAspect(a) { this.asp = a; this.onframe?.(this.frameBox()); if (this.vname) this.view(this.vname); }
   /** genel: modelin tamamı. kus, kirkbes, alcak: arazi kareyi boşluksuz doldurur. */
   view(name) {
     this.vname = name; const f = this.frameBox(); if (name !== 'genel') return this.fill(...{ kus: [0, .6], kirkbes: [20, 45], alcak: [20, 65] }[name], f);
-    this.ctl.target.x = this.ctl.target.y = 0; this.orbit(35, 52, this.size * .5 / Math.tan(12 * RAD) * 1.28 / Math.min(1, f.w / this.H / 1.36, f.h / this.H));
+    // en kısa uzaklık: arazi yüzeyi ve taban karenin içinde kalır, dikeyde ortalanır
+    const { dem } = this.S, top = (dem.max - dem.min) * this.set.ex, H = this.size / 2, c = this.ctl.target.set(0, 0, top / 2), a = 35 * RAD, p = 52 * RAD, ty = Math.tan(12 * RAD) * f.h / this.H * .94, tx = ty * this.asp; let d = 0, V = [];
+    const back = new THREE.Vector3(-Math.sin(a) * Math.sin(p), -Math.cos(a) * Math.sin(p), Math.cos(p)), right = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0), up = new THREE.Vector3().crossVectors(back, right);
+    for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) { const x = (i / 6 - 1) * H, y = (j / 6 - 1) * H; V.push([x, y, this.z(x, y)]); if (i % 12 === 0 && j % 12 === 0) V.push([x, y, this.base]); } V = V.map(p => new THREE.Vector3(...p));
+    for (let n = 0; n < 6; n++) {
+      d = 0; for (const p of V) { const v = p.clone().sub(c); d = Math.max(d, v.dot(back) + Math.max(Math.abs(v.dot(right)) / tx, Math.abs(v.dot(up)) / ty)); }
+      const e = V.map(p => { const v = p.clone().sub(c); return v.dot(up) / (d - v.dot(back)); }); c.addScaledVector(up, (Math.max(...e) + Math.min(...e)) / 2 * d);
+    }
+    this.orbit(35, 52, d);
   }
   fill(az, polar, f) {
     const p = polar * RAD, a = az * RAD, H = this.size / 2, ty = Math.tan(12 * RAD) * f.h / this.H, tx = ty * this.asp, c = this.ctl.target, V = (...q) => new THREE.Vector3(...q);
@@ -203,9 +213,9 @@ export class Model3D {
   sample(T, i, view) {
     const hal = (k, b) => { let f = 1, r = 0; while (k > 0) { f /= b; r += f * (k % b); k = Math.floor(k / b); } return r; }, u = hal(i + 1, 2), v = hal(i + 1, 3), sunny = i % 3 === 0; this.r.shadowMap.needsUpdate = this.shadowStale = true;
     if (this.real) return this.sampleReal(T, i, view, hal, u, v, sunny);
-    this.hemi.intensity = Math.PI * SKY * .45; // gölgede kalan yüzler tam kararmasın
+    this.hemi.intensity = Math.PI * this.skyK * .45; // gölgede kalan yüzler tam kararmasın
     if (sunny) { const j = i / 3, a = hal(j + 1, 2) * 2 * Math.PI, r = Math.sqrt(hal(j + 1, 3)) * 2.4; this.sun.intensity = this.sunI * 3; this.aim(this.dir(this.set.sun + r * Math.cos(a) / Math.cos(this.set.alt * RAD), Math.min(89, this.set.alt + r * Math.sin(a)))); }
-    else { const s = .12 + .88 * u; this.sun.intensity = Math.PI * SKY * .55 * 1.5 / .56; this.aim(this.dir(v * 360, Math.asin(s) / RAD)); } // s ortalaması .56: yatay düzlemde toplam SKY
+    else { const s = .12 + .88 * u; this.sun.intensity = Math.PI * this.skyK * .55 * 1.5 / .56; this.aim(this.dir(v * 360, Math.asin(s) / RAD)); } // s ortalaması .56: yatay düzlemde toplam SKY
     this.accumulate(T, i, view, hal);
   }
   sampleReal(T, i, view, hal, u, v, sunny) {
@@ -231,9 +241,9 @@ export class Model3D {
   light0() {
     this.cam.setViewOffset(this.W, this.H, this.pad[0] / 2, this.pad[1] / 2, this.W, this.H);
     if (this.real) { const R = this.R; R.haze(this.cam.position.distanceTo(this.ctl.target)); this.sun.color.copy(R.sunC); this.sun.intensity = R.sunI; this.hemi.color.setRGB(.88, .97, 1.08); this.hemi.intensity = R.sky * .8; return this.aim(this.dir(this.set.sun, this.set.alt)); }
-    this.sun.intensity = this.sunI; this.hemi.intensity = Math.PI * SKY; this.aim(this.dir(this.set.sun, this.set.alt)); }
+    this.sun.intensity = this.sunI; this.hemi.intensity = Math.PI * this.skyK; this.aim(this.dir(this.set.sun, this.set.alt)); }
 
-  lineRes(w, h, k) { for (const [m, b] of [[this.lineM, 1.1], [this.lineM2, 2], [this.draft.material, 3]]) { m.resolution.set(w, h); m.linewidth = b * k; } }
+  lineRes(w, h, k) { const f = this.set.mode === 'beyaz' ? .6 : 1; for (const [m, b] of [[this.lineM, 1.1 * f], [this.lineM2, 2 * f], [this.draft.material, 3]]) { m.resolution.set(w, h); m.linewidth = b * k; } }
 
   /** Yüksek çözünürlüklü PNG. onp(0..1) ilerleme */
   async png(w, h, onp) {
@@ -245,11 +255,11 @@ export class Model3D {
       const tan = Math.tan(fov / 2 * RAD) * this.frameBox().h / this.H; this.cam.fov = 2 * Math.atan(tan) / RAD; this.cam.aspect = ae;
       if (this.real) { this.q = 2; this.outH = h; this.cam.clearViewOffset(); this.cam.updateMatrixWorld(); this.trees(); }
       this.lineRes(w, h, Math.max(w, h) / 1900);
-      for (let i = 0; i < N; i++) { this.sample(T, i, [w, h, 0, 0, w, h]); if (i % 4 === 3) { onp?.(i / N); await new Promise(r => setTimeout(r)); if (this.dead) throw Error('Render durduruldu.'); } }
+      for (let i = 0; i < N; i++) { this.sample(T, i, [w, h, 0, 0, w, h]); if (i % 4 === 3) { onp?.(i / N); await new Promise(r => setTimeout(r)); if (this.dead) throw Error(t('rstop')); } }
       const F = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }); this.outM.uniforms.t.value = T.b.texture; this.pass(this.outM, F);
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), rows = 256, buf = new Uint8ClampedArray(w * rows * 4);
       for (let y = 0; y < h; y += rows) { const q = Math.min(rows, h - y); this.r.readRenderTargetPixels(F, 0, y, w, q, new Uint8Array(buf.buffer)); const im = g.createImageData(w, q); for (let j = 0; j < q; j++) im.data.set(buf.subarray(j * w * 4, (j + 1) * w * 4), (q - 1 - j) * w * 4); g.putImageData(im, 0, h - y - q); }
-      F.dispose(); out = await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(Error('PNG oluşturulamadı. Daha küçük boyut seç.')), 'image/png'));
+      F.dispose(); out = await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(Error(t('pngfail'))), 'image/png'));
     } finally { T.dispose(); this.cam.fov = fov; this.cam.aspect = asp; this.draft.visible = dr; this.light0(); if (!this.dead) { if (this.real) { this.q = q0; this.trees(); } if (sel) this.select(sel); this.resize(); this.loop(); } }
     return out;
   }

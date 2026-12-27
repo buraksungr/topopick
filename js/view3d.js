@@ -2,47 +2,48 @@
 import { Model3D, LAYERS, DEFAULTS, seedTrees, treeSize, cleanRing } from './scene3d.js';
 import { toast, download } from './app.js';
 import { busy, fname } from './map.js';
+import { t, num, pct } from './i18n.js';
 const host = document.querySelector('#view3d'), KEY = 'tp-3d', FLOOR = 3;
-const load = () => { const d = DEFAULTS(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { for (const k of ['mode', 'shadow', 'taban']) if (s[k] != null) d[k] = s[k]; if (s.suns) Object.assign(d.suns, s.suns); else if (s.sun != null) d.suns.renkli = d.suns.beyaz = [s.sun, s.alt]; [d.sun, d.alt] = d.suns[d.mode]; for (const m of ['gercekci', 'renkli', 'beyaz']) for (const [k] of LAYERS) Object.assign(d[m][k], s[m]?.[k]); } } catch { /* bozuk kayıt: varsayılan */ } return d; };
+const load = () => { const d = DEFAULTS(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { if (s.v !== 2) { delete s.beyaz; delete s.suns; delete s.sun; delete s.shadow; } /* v2: beyaz maket ve ışık varsayılanları değişti */ for (const k of ['mode', 'shadow', 'taban']) if (s[k] != null) d[k] = s[k]; if (s.suns) Object.assign(d.suns, s.suns); else if (s.sun != null) d.suns.renkli = d.suns.beyaz = [s.sun, s.alt]; [d.sun, d.alt] = d.suns[d.mode]; for (const m of ['gercekci', 'renkli', 'beyaz']) for (const k of LAYERS) Object.assign(d[m][k], s[m]?.[k]); } } catch { /* bozuk kayıt: varsayılan */ } return d; };
 
 export async function open3D(S) {
-  const set = load(), save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...set, ex: undefined })); } catch { /* kayıt kapalı */ } };
+  const set = load(), save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...set, v: 2, ex: undefined })); } catch { /* kayıt kapalı */ } };
   const rel = (S.dem.max - S.dem.min) / S.area.size; set.ex = S.ex3d ??= rel < .04 ? 2 : rel < .09 ? 1.5 : 1;
   S.model ||= { buildings: S.osm ? [...S.osm.buildings] : [], trees: seedTrees(S) }; const undo = [];
-  host.innerHTML = `<div class="top"><button class="btn" id="b3"><span class="arrow" aria-hidden="true">←</span> Harita</button><div class="seg" role="group" aria-label="Model görünümü"><button data-mode="gercekci">Gerçekçi</button><button data-mode="renkli">Yumuşak renkli</button><button data-mode="beyaz">Beyaz maket</button></div></div>
-  <details class="ref" ${innerWidth > 700 ? 'open' : ''}><summary>Uydu (referans)</summary><canvas width="336" height="336"></canvas><p>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</p></details>
-  <div class="shot" aria-hidden="true"></div><div class="tip" hidden></div>
+  host.innerHTML = `<div class="top"><button class="btn" id="b3"><span class="arrow" aria-hidden="true">←</span> ${t('map')}</button><div class="seg" role="group" aria-label="${t('look')}"><button data-mode="gercekci">${t('m_real')}</button><button data-mode="renkli">${t('m_soft')}</button><button data-mode="beyaz">${t('m_white')}</button></div></div>
+  <details class="ref" ${innerWidth > 900 && innerHeight > 500 ? 'open' : ''}><summary>${t('satref')}</summary><canvas width="336" height="336"></canvas><p>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</p></details>
+  <div class="shot" aria-hidden="true"><span>${t('shot')}</span></div><div class="tip" hidden></div>
   <aside class="p3">
-    <div class="p-title">3D model</div>
-    <fieldset><legend>Render boyutu</legend><div class="rs"><select id="rs" aria-label="Render boyutu"><option value="3840,2160">3840 × 2160</option><option value="3200,3200">3200 × 3200</option><option value="2400,3200">2400 × 3200</option><option value="6000,3375">6000 × 3375</option></select><button class="plain" id="dae">SketchUp .dae</button></div></fieldset>
-    <button class="btn" id="png">Render al <span class="arrow" aria-hidden="true">↓</span></button><p class="note" id="prog" hidden></p>
-    <div class="two"><label class="row chk"><input type="checkbox" id="egri"><span>Eğri çizgileri</span></label><label class="row chk"><input type="checkbox" id="taban"><span>Taban</span></label></div>
-    <fieldset><legend>Kamera</legend><div class="two"><button class="plain" data-view="kus">Kuş bakışı</button><button class="plain" data-view="kirkbes">45°</button><button class="plain" data-view="alcak">Alçak açı</button><button class="plain" data-view="genel">Modelin tamamı</button></div></fieldset>
-    <details open><summary>Işık ve bakış</summary><div>
-      ${[['sun', 'Güneş yönü', 0, 359, 1], ['alt', 'Güneş açısı', 8, 85, 1], ['shadow', 'Gölge', 0, 100, 1], ['ex', 'Düşey abartı', 1, 4, .1], ['az', 'Dönüş', 0, 359, 1], ['tilt', 'Bakış açısı', 3, 89, 1]].map(([k, n, a, b, s]) => `<label class="row sl"><span>${n}</span><input type="range" data-r="${k}" min="${a}" max="${b}" step="${s}"><output></output></label>`).join('')}</div></details>
-    <details><summary>Bina ve ağaç düzenle</summary><div>
-      <div class="two"><button class="plain" data-tool="sec">Seç ve sil</button><button class="plain" data-tool="bina">Bina çiz</button><button class="plain" data-tool="agac">Ağaç fırçası</button><button class="plain" data-tool="silgi">Ağaç silgisi</button></div>
-      <label class="row" id="katrow"><span>Kat sayısı</span><input type="number" id="kat" min="1" max="120" value="4" style="width:84px"></label>
-      <label class="row sl"><span>Fırça</span><input type="range" id="brush" min="1" max="10" step="1" value="4"><output></output></label>
-      <div class="two"><button class="plain" id="del" disabled>Seçileni sil</button><button class="plain" id="undo" disabled>Geri al</button></div>
-      <p class="note">Ağaç konumları temsilîdir. Yüksekliği bilinmeyen binalar 5 m çizilir. Bir kat ${FLOOR} m sayılır.</p></div></details>
-    <details><summary>Katmanlar</summary><div id="lays"></div></details>
-    <p class="note">Render düşey abartıyı içerir. SketchUp dosyası gerçek kotla ve metre ölçeğiyle iner, en çok 2500 ağaç taşır. © OpenStreetMap katkıcıları</p>
+    <div class="p-title">${t('model3d')}</div>
+    <fieldset><legend>${t('rsize')}</legend><div class="rs"><select id="rs" aria-label="${t('rsize')}"><option value="3840,2160">3840 × 2160</option><option value="3200,3200">3200 × 3200</option><option value="2400,3200">2400 × 3200</option><option value="6000,3375">6000 × 3375</option></select><button class="plain" id="dae">SketchUp .dae</button></div></fieldset>
+    <button class="btn" id="png">${t('render')} <span class="arrow" aria-hidden="true">↓</span></button><p class="note" id="prog" hidden></p>
+    <div class="two"><label class="row chk"><input type="checkbox" id="egri"><span>${t('clines')}</span></label><label class="row chk"><input type="checkbox" id="taban"><span>${t('base')}</span></label></div>
+    <fieldset><legend>${t('camera')}</legend><div class="two"><button class="plain" data-view="kus">${t('v_kus')}</button><button class="plain" data-view="kirkbes">45°</button><button class="plain" data-view="alcak">${t('v_alcak')}</button><button class="plain" data-view="genel">${t('v_genel')}</button></div></fieldset>
+    <details open><summary>${t('light')}</summary><div>
+      ${[['sun', t('sun'), 0, 359, 1], ['alt', t('alt'), 8, 85, 1], ['shadow', t('shadow'), 0, 100, 1], ['ex', t('vex'), 1, 4, .1], ['az', t('rot'), 0, 359, 1], ['tilt', t('tilt'), 3, 89, 1]].map(([k, n, a, b, s]) => `<label class="row sl"><span>${n}</span><input type="range" data-r="${k}" min="${a}" max="${b}" step="${s}"><output></output></label>`).join('')}</div></details>
+    <details><summary>${t('edit')}</summary><div>
+      <div class="two"><button class="plain" data-tool="sec">${t('t_sec')}</button><button class="plain" data-tool="bina">${t('t_bina')}</button><button class="plain" data-tool="agac">${t('t_agac')}</button><button class="plain" data-tool="silgi">${t('t_silgi')}</button></div>
+      <label class="row" id="katrow"><span>${t('floors')}</span><input type="number" id="kat" min="1" max="120" value="4" style="width:84px"></label>
+      <label class="row sl"><span>${t('brush')}</span><input type="range" id="brush" min="1" max="10" step="1" value="4"><output></output></label>
+      <div class="two"><button class="plain" id="del" disabled>${t('del')}</button><button class="plain" id="undo" disabled>${t('undo')}</button></div>
+      <p class="note">${t('editnote', { n: FLOOR })}</p></div></details>
+    <details><summary>${t('layers')}</summary><div id="lays"></div></details>
+    <p class="note">${t('rnote')}</p>
   </aside>`;
   host.hidden = false; const $ = s => host.querySelector(s), $$ = s => host.querySelectorAll(s);
   let M; try { M = new Model3D(host, S, set); } catch (e) { host.hidden = true; host.innerHTML = ''; throw e; }
   if (new URLSearchParams(location.search).has('test')) window.__m = M;
-  const p3 = $('.p3'), pad = () => innerWidth <= 700 ? M.setPad(0, p3.offsetHeight) : M.setPad(p3.offsetWidth + 24, 0); M.onframe = f => Object.assign($('.shot').style, { width: f.w + 'px', height: f.h + 'px', left: f.x - f.w / 2 + 'px', top: f.y - f.h / 2 + 'px' }); pad(); M.view('kirkbes');
+  const p3 = $('.p3'), pad = () => innerWidth <= 700 ? M.setPad(0, p3.offsetHeight) : M.setPad(p3.offsetWidth + 24, 0); M.onframe = f => Object.assign($('.shot').style, { width: f.w + 'px', height: f.h + 'px', left: f.x - f.w / 2 + 'px', top: f.y - f.h / 2 + 'px' }); pad(); M.view('genel');
   $('#rs').onchange = e => { const [w, h] = e.target.value.split(',').map(Number); M.setAspect(w / h); }; addEventListener('resize', pad);
 
   // --- ayarlar
-  const fmt = { sun: v => v + '°', alt: v => v + '°', shadow: v => '%' + v, ex: v => (+v).toLocaleString('tr-TR') + '×', az: v => v + '°', tilt: v => v + '°' };
+  const fmt = { sun: v => v + '°', alt: v => v + '°', shadow: v => pct(+v), ex: v => num(+v, 1) + '×', az: v => v + '°', tilt: v => v + '°' };
   const sync = () => { const [az, tilt] = M.angles(); $$('[data-r]').forEach(i => { const k = i.dataset.r, v = k === 'az' ? az : k === 'tilt' ? tilt : set[k]; i.value = v; i.nextElementSibling.textContent = fmt[k](v); }); }; M.onview = sync;
   let exT; $$('[data-r]').forEach(i => i.oninput = () => { const k = i.dataset.r, v = +i.value; if (k === 'az' || k === 'tilt') M.vname = null; if (k === 'az') M.orbit(v, 90 - M.angles()[1]); else if (k === 'tilt') M.orbit(M.angles()[0], 90 - v); else { set[k] = v; if (k === 'ex') { S.ex3d = v; clearTimeout(exT); exT = setTimeout(() => M.relief(), 60); } else M.light(); set.suns[set.mode] = [set.sun, set.alt]; save(); } i.nextElementSibling.textContent = fmt[k](v); });
   $$('[data-view]').forEach(b => b.onclick = () => M.view(b.dataset.view));
   const lays = () => {
     $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === set.mode)); $('#egri').checked = M.colors.egri.visible; $('#taban').checked = set.taban;
-    $('#lays').innerHTML = LAYERS.map(([k, n]) => { const l = M.colors[k]; return `<div class="lay" data-l="${k}"><input type="checkbox" ${l.visible ? 'checked' : ''} aria-label="${n} görünsün"><input type="color" value="${l.color.toLowerCase()}" aria-label="${n} rengi"><span>${n}</span><input type="range" min="0" max="100" value="${l.opacity * 100}" aria-label="${n} opaklığı"></div>`; }).join('') + '<button class="plain" id="reset">Varsayılana dön</button>';
+    $('#lays').innerHTML = LAYERS.map(k => { const n = t('l_' + k), l = M.colors[k]; return `<div class="lay" data-l="${k}"><input type="checkbox" ${l.visible ? 'checked' : ''} aria-label="${t('l_show', { n })}"><input type="color" value="${l.color.toLowerCase()}" aria-label="${t('l_color', { n })}"><span>${n}</span><input type="range" min="0" max="100" value="${l.opacity * 100}" aria-label="${t('l_op', { n })}"></div>`; }).join('') + `<button class="plain" id="reset">${t('reset')}</button>`;
     $('#reset').onclick = () => { const d = DEFAULTS(); set[set.mode] = d[set.mode]; set.suns[set.mode] = d.suns[set.mode]; Object.assign(set, { sun: d.suns[set.mode][0], alt: d.suns[set.mode][1], shadow: d.shadow, taban: d.taban }); save(); lays(); sync(); M.light(); M.style(); };
   };
   let stT; $('#lays').oninput = e => { const l = M.colors[e.target.closest('[data-l]').dataset.l]; if (e.target.type === 'checkbox') { l.visible = e.target.checked; $('#egri').checked = M.colors.egri.visible; } else if (e.target.type === 'color') l.color = e.target.value; else l.opacity = e.target.value / 100; save(); clearTimeout(stT); stT = setTimeout(() => M.style(), 40); };
@@ -53,15 +54,14 @@ export async function open3D(S) {
   let tool = null, draft = [], paint = false, last = null; const cv = M.r.domElement, tip = $('.tip'), D = S.model;
   const snap = () => { undo.push({ buildings: D.buildings, trees: D.trees }); if (undo.length > 60) undo.shift(); $('#undo').disabled = false; };
   const radius = () => S.area.size * $('#brush').value / 200, bl = () => $('#brush').parentElement.querySelector('output').textContent = Math.round(radius()) + ' m'; $('#brush').oninput = bl; bl();
-  const TIPS = { sec: 'Bina ya da ağaca dokun. Seçilen turuncu olur.', bina: 'Köşeleri sırayla işaretle, ilk köşeye dokunup bitir. Vazgeçmek için Esc.', agac: 'Basılı tutup sürükle, ağaç ekle.', silgi: 'Basılı tutup sürükle, ağaçları sil.' };
-  const pickTool = t => { tool = tool === t ? null : t; draft = []; M.setDraft([]); if (tool !== 'sec') choose(null); $$('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool)); tip.hidden = !tool; tip.textContent = tool ? TIPS[tool] : ''; cv.style.cursor = tool ? 'crosshair' : ''; const nav = !tool || tool === 'sec'; M.ctl.mouseButtons.LEFT = nav ? 0 : -1; M.ctl.touches.ONE = nav ? 0 : -1; };
+    const pickTool = n => { tool = tool === n ? null : n; draft = []; M.setDraft([]); if (tool !== 'sec') choose(null); $$('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool)); tip.hidden = !tool; tip.textContent = tool ? t('i_' + tool) : ''; cv.style.cursor = tool ? 'crosshair' : ''; const nav = !tool || tool === 'sec'; M.ctl.mouseButtons.LEFT = nav ? 0 : -1; M.ctl.touches.ONE = nav ? 0 : -1; };
   $$('[data-tool]').forEach(b => b.onclick = () => pickTool(b.dataset.tool));
   function choose(o) { M.select(o); $('#del').disabled = !o; if (o?.rings) $('#kat').value = Math.max(1, Math.round((o.h - (o.base || 0)) / FLOOR)); }
-  const changed = (b, t) => { if (b) M.buildings(); if (t) M.trees(); };
+  const changed = (b, tr) => { if (b) M.buildings(); if (tr) M.trees(); };
   const remove = () => { const o = M.selected; if (!o) return; snap(); if (o.rings) D.buildings = D.buildings.filter(b => b !== o); else D.trees = D.trees.filter(t => t !== o); choose(null); changed(!!o.rings, !o.rings); }; $('#del').onclick = remove;
   const back = () => { const u = undo.pop(); if (!u) return; const b = u.buildings !== D.buildings, t = u.trees !== D.trees; Object.assign(D, u); choose(null); changed(b, t); $('#undo').disabled = !undo.length; }; $('#undo').onclick = back;
   $('#kat').onchange = e => { const v = Math.max(1, Math.min(120, Math.round(+e.target.value) || 1)); e.target.value = v; const o = M.selected; if (!o?.rings) return; snap(); const n = { ...o, h: v * FLOOR + (o.base || 0) }; D.buildings = D.buildings.map(b => b === o ? n : b); M.selected = n; M.buildings(); };
-  const finish = () => { const r = cleanRing(draft, S.area.half), fl = Math.max(1, Math.min(120, Math.round(+$('#kat').value) || 1)); draft = []; M.setDraft([]); if (!r) return toast('Bina tabanı çok küçük. En az üç köşe işaretle.'); snap(); const b = { rings: [r], h: fl * FLOOR, base: 0 }; D.buildings = [...D.buildings, b]; M.buildings(); M.select(b); $('#del').disabled = false; tip.textContent = `${fl} katlı bina eklendi. Kat sayısını değiştirebilir ya da yenisini çizebilirsin.`; };
+  const finish = () => { const r = cleanRing(draft, S.area.half), fl = Math.max(1, Math.min(120, Math.round(+$('#kat').value) || 1)); draft = []; M.setDraft([]); if (!r) return toast(t('smallb')); snap(); const b = { rings: [r], h: fl * FLOOR, base: 0 }; D.buildings = [...D.buildings, b]; M.buildings(); M.select(b); $('#del').disabled = false; tip.textContent = t('added', { n: fl }); };
   const brush = p => {
     if (!p) return; const R = radius(); if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < R * .35) return; last = p;
     if (tool === 'silgi') { const k = D.trees.filter(t => Math.hypot(t.x - p[0], t.y - p[1]) > R); if (k.length !== D.trees.length) { D.trees = k; M.trees(); } return; }
@@ -80,8 +80,8 @@ export async function open3D(S) {
   const key = e => { if (e.target.matches('input,select')) return; if (e.key === 'Escape') { if (draft.length) { draft = []; M.setDraft([]); } else if (tool) pickTool(tool); } if (e.key === 'Enter' && draft.length > 2) finish(); if (e.key === 'Delete' || e.key === 'Backspace') remove(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); back(); } }; addEventListener('keydown', key);
 
   // --- çıktılar
-  $('#png').onclick = e => busy(e.currentTarget, async () => { const [w, h] = $('#rs').value.split(',').map(Number), pr = $('#prog'); pr.hidden = false; try { download(await M.png(w, h, v => pr.textContent = `Render hazırlanıyor, %${Math.round(v * 100)}`), fname('render-' + set.mode, 'png')); } finally { pr.hidden = true; } });
-  $('#dae').onclick = e => busy(e.currentTarget, async () => download((await import('./dae.js')).writeDAE(S, M.colors), fname('model', 'dae'), 'model/vnd.collada+xml'));
+  $('#png').onclick = e => busy(e.currentTarget, async () => { const [w, h] = $('#rs').value.split(',').map(Number), pr = $('#prog'); pr.hidden = false; try { download(await M.png(w, h, v => pr.textContent = t('rprog', { p: pct(v * 100) })), fname(t('f_render'), 'png')); } finally { pr.hidden = true; } });
+  $('#dae').onclick = e => busy(e.currentTarget, async () => download((await import('./dae.js')).writeDAE(S, M.colors), fname(t('f_model'), 'dae'), 'model/vnd.collada+xml'));
   satellite($('.ref canvas'), S.area);
   const close = () => { removeEventListener('resize', pad); removeEventListener('keydown', key); host.removeEventListener('close3d', close); M.dispose(); host.hidden = true; host.innerHTML = ''; };
   host.addEventListener('close3d', close); $('#b3').onclick = close; $('#b3').focus();

@@ -6,12 +6,13 @@ Haritadan alan seç, eş yükselti eğrili topografya haritasını indir. Ücret
 
 ## Ne yapar
 
-- **Harita:** 300 m ile 8 km arasında kare alan; otomatik ya da 5, 10, 25, 50, 100 m eğri aralığı.
+- **Harita:** 500 m, 1, 2 ve 5 km hazır boyutlar ya da 300 m ile 8 km arasında serbest kare alan; otomatik ya da 5, 10, 25, 50, 100 m eğri aralığı. Seçilen alan linke yazılır; "Linki kopyala" ile başkası aynı haritayı açar.
 - **İndirme:** ölçekli PDF, DWG (AutoCAD 2000 biçimi), DXF ve JPEG. Bina, yol, su ve eğriler ayrı katmandadır; koordinatlar WGS84 / UTM, birim metredir.
 - **3D ve render:** arazi, eğri, ağaç, su, yol ve bina kütleleri veriden çizilir. Renk, ışık, bina ve ağaç düzenlenir. Üç görünüm var: Gerçekçi, Yumuşak renkli, Beyaz maket. Hazır kamera açıları kareyi doldurur; eğri çizgileri ve taban açılıp kapanır. En az 3000 px PNG ve metre ölçekli `.dae`.
-- **Gerçekçi görünüm:** çim, orman toprağı, kaya, asfalt ve su dokuları ile ağaç ve çatı modelleri kodla üretilir. Dış doku, hazır model ya da uydu fotoğrafı kullanılmaz. Çatı tipi, cephe rengi ve pencereler temsilîdir.
+- **Gerçekçi görünüm:** çim, orman toprağı, kaya, asfalt ve su dokuları ile ağaç ve çatı modelleri kodla üretilir. Dış doku, hazır model ya da uydu fotoğrafı kullanılmaz. Çatı tipi, cephe rengi ve pencereler temsilîdir. Ağaçlar uzaktan okunsun diye olduğundan büyük çizilir.
 - **Maket modu:** ölçek ve karton kalınlığına göre numaralı katmanlar, hiza çizgileri, tabaka sayısı; lazer kesim için DXF ve SVG.
 - **Kesit, eğim haritası ve hazır pafta.**
+- **Diller:** Türkçe, İngilizce, İspanyolca, Almanca, Fransızca, İtalyanca, Portekizce. Varsayılan tarayıcı dilidir, desteklenmiyorsa İngilizce. Pafta ve harita çıktıları da seçilen dilde iner.
 
 ## Hassasiyet
 
@@ -36,6 +37,8 @@ Derleme adımı ve sunucu yoktur.
 node tools/serve.mjs   # http://localhost:4173
 npm test
 ```
+
+Yeni dil: `js/lang/` altına aynı anahtarlarla dosya ekle, `js/i18n.js` içindeki listeye yaz.
 
 `js/dwgtemplate.js`, `tools/seed-r2000.dwg` dosyasından `tools/make-dwg-template.mjs` ile üretilir.
 
