@@ -6,6 +6,7 @@ import { t, num as tr, pct, lang } from './i18n.js';
 import { loadOSM } from './osm.js';
 import { toast, download } from './app.js';
 import { rankPlaces } from './search.js';
+import { esriSource } from './esri.js';
 
 const $ = (s, r = document) => r.querySelector(s), panel = $('#panel'), frame = $('#frame'), SIZES = [500, 1000, 2000, 5000];
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -15,6 +16,7 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 
 let map, S = null, choice = 'auto', view = 'setup', base = 'line', job, opacity = .9, visible = true, withOSM = true, slopeOn = false;
 let styled, want = null, link = ''; // want: seçili hazır boyut (metre), yoksa null; link: adrese en son yazılan alan
+let esri = ''; // Esri uydu: '' denenmedi, 'wait', 'ok', 'fail' (sayfa yenilenene kadar EOxCloudless)
 let tool = null; // {close()}: açık ek aracın temizliği
 
 export function open() {
@@ -28,7 +30,7 @@ export function open() {
   map.on('move', measure); map.on('resize', layout);
   map.on('zoomstart', e => { if (e.originalEvent) want = null; }); // elle yakınlaşınca boyut serbest kalır
   map.on('moveend', () => { save('tp-konum', { center: map.getCenter().toArray(), zoom: map.getZoom() }); if (view !== 'setup') return; const a = frameArea(); if (want && Math.abs(unwanted().size - want) > want * .001) return fit(a, want); putLink(); });
-  map.on('error', e => { console.warn(e.error); if (e.sourceId === 'sat' && base === 'sat') toast(t('satfail')); });
+  map.on('error', e => { console.warn(e.error); if (e.sourceId === 'esri') { esri = 'fail'; showSat(); } if (e.sourceId === 'sat' && base === 'sat') toast(t('satfail')); });
   new ResizeObserver(() => { document.documentElement.style.setProperty('--panel-h', panel.offsetHeight + 'px'); layout(); }).observe(panel);
   render('setup');
   addEventListener('hashchange', () => { if (location.hash !== link && readLink(location.hash)) location.reload(); }); // açık sayfaya başka bir alan linki yapıştırıldı
@@ -65,8 +67,19 @@ function measure() {
 // ---- altlık, arama ----
 document.querySelectorAll('[data-base]').forEach(b => b.onclick = () => {
   base = b.dataset.base; document.querySelectorAll('[data-base]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  map.setLayoutProperty('sat', 'visibility', base === 'sat' ? 'visible' : 'none'); paint();
+  showSat(); paint();
 });
+/** Uydu altlığı: Esri ilk basışta istenir; hata verirse yerini EOxCloudless alır */
+async function showSat() {
+  await styled; const on = base === 'sat', show = (id, v) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none');
+  if (on && !esri) {
+    esri = 'wait';
+    try { map.addSource('esri', await esriSource()); map.addLayer({ id: 'esri', type: 'raster', source: 'esri', layout: { visibility: 'none' } }, 'label-road'); esri = 'ok'; } catch (e) { console.warn(e); esri = 'fail'; }
+    return showSat();
+  }
+  show('esri', on && esri === 'ok'); show('sat', on && esri === 'fail');
+  if (on) $('.maplibregl-ctrl-attrib.maplibregl-compact')?.classList.add('maplibregl-compact-show'); // telefonda atıf açık başlar
+}
 const results = $('#results');
 $('#search').onsubmit = async e => {
   e.preventDefault(); const q = $('#search input').value.trim(); if (!q) return;
