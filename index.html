@@ -67,7 +67,7 @@
     </section>
     <ol class="steps">
       <li><b class="no" aria-hidden="true">01</b><h3 data-i18n="h_s1">Haritayı aç</h3><p data-i18n="h_s1p">Yer adı yaz ya da haritayı kaydır. Uydu ve çizgili harita arasında geç.</p></li>
-      <li><b class="no" aria-hidden="true">02</b><h3 data-i18n="h_s2">Alanı çerçevele</h3><p data-i18n="h_s2p">Çerçeve sabit durur. Haritayı altından kaydırıp proje alanını içine al.</p></li>
+      <li><b class="no" aria-hidden="true">02</b><h3 data-i18n="h_s2">Alanı çerçevele</h3><p data-i18n="h_s2p">Çerçeve sabit durur. Haritayı altından kaydır, köşe ve kenarlardan çekerek alanı istediğin orana getir.</p></li>
       <li><b class="no" aria-hidden="true">03</b><h3 data-i18n="h_s3">Eğrileri oluştur</h3><p data-i18n="h_s3p">Aralığı otomatik bırak ya da 5 ile 100 m arasında seç. Eğriler yerine oturur.</p></li>
       <li><b class="no" aria-hidden="true">04</b><h3 data-i18n="h_s4">İndir</h3><p data-i18n="h_s4p">Dosyan metre ölçekli ve koordinatlı gelir. Çizime hemen başla.</p></li>
     </ol>
@@ -117,7 +117,7 @@
 
 <div id="app" hidden>
   <div id="map"></div>
-  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span id="frame-size"></span></div>
+  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b data-h="n"></b><b data-h="s"></b><b data-h="w"></b><b data-h="e"></b><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b><span id="frame-size"></span></div>
   <button id="back" class="btn btn-s"><span class="arrow" aria-hidden="true">←</span> <span data-i18n="back">Geri</span></button>
   <form id="search" role="search"><input type="search" placeholder="Yer ara: ilçe, mahalle, dağ" aria-label="Yer ara" data-i18n-at="placeholder:h_search,aria-label:h_searcha" autocomplete="off" enterkeyhint="search"><button aria-label="Ara" data-i18n-at="aria-label:h_go"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg></button><ul id="results" hidden></ul></form>
   <div id="base" class="seg" role="group" aria-label="Harita türü" data-i18n-at="aria-label:h_base"><button data-base="line" aria-pressed="true" data-i18n="h_line">Çizgili</button><button data-base="sat" aria-pressed="false" data-i18n="h_sat">Uydu</button></div>

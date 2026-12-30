@@ -5,13 +5,13 @@ export const SHEETS = { '50 × 70 cm': [700, 500], '70 × 100 cm': [1000, 700], 
 const MARGIN = 5, MINA = 30; // tabaka payı (mm), mm² altı parça kesilmez
 
 export function makeLayers(dem, scale, thick) {
-  const step = thick * scale / 1000, k = 1000 / scale, count = Math.floor((dem.max - dem.min) / step - 1e-6) + 1, side = dem.size * k, out = [];
-  if (count > 250) return { step, count, side, layers: [] };
+  const step = thick * scale / 1000, k = 1000 / scale, count = Math.floor((dem.max - dem.min) / step - 1e-6) + 1, W = dem.w * k, H = dem.d * k, side = Math.max(W, H), out = [];
+  if (count > 250) return { step, count, side, W, H, layers: [] };
   for (let i = 0; i < count; i++) {
-    const z = dem.min + i * step, rings = i === 0 ? [[[0, 0], [side, 0], [side, side], [0, side]]] : isolines(dem, z, true).map(c => c.pts.map(p => [(p[0] + dem.half) * k, (p[1] + dem.half) * k]));
+    const z = dem.min + i * step, rings = i === 0 ? [[[0, 0], [W, 0], [W, H], [0, H]]] : isolines(dem, z, true).map(c => c.pts.map(p => [(p[0] + dem.hw) * k, (p[1] + dem.hh) * k]));
     const keep = rings.filter(r => r.length > 2 && Math.abs(ringArea(r)) >= MINA); if (keep.length) out.push({ no: i + 1, z, rings: keep });
   }
-  return { step, count: out.length, side, layers: out };
+  return { step, count: out.length, side, W, H, layers: out };
 }
 const box = rs => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const r of rs) for (const [x, y] of r) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; };
 
@@ -26,8 +26,8 @@ export function labelSpot(outer, rings) {
   return best;
 }
 /** Hiza çizgisinden arazi kenarına denk gelen parçaları atar: orası zaten kesiliyor, lazer iki kez geçmesin */
-export function openMarks(ring, side) {
-  const on = (p, q) => [0, 1].some(a => [0, side].some(v => Math.abs(p[a] - v) < .01 && Math.abs(q[a] - v) < .01)), n = ring.length, out = []; let start = ring.findIndex((p, i) => on(p, ring[(i + 1) % n])); if (start < 0) return [[...ring, ring[0]]];
+export function openMarks(ring, w, h = w) {
+  const on = (p, q) => [0, 1].some(a => [0, a ? h : w].some(v => Math.abs(p[a] - v) < .01 && Math.abs(q[a] - v) < .01)), n = ring.length, out = []; let start = ring.findIndex((p, i) => on(p, ring[(i + 1) % n])); if (start < 0) return [[...ring, ring[0]]];
   let cur = []; for (let k = 1; k <= n; k++) { const p = ring[(start + k) % n], q = ring[(start + k + 1) % n]; if (on(p, q)) { if (cur.length) out.push(cur); cur = []; } else { if (!cur.length) cur.push(p); cur.push(q); } } if (cur.length) out.push(cur); return out;
 }
 
@@ -37,7 +37,7 @@ export function nest(m, [W, H]) {
     const next = (m.layers[i + 1]?.rings || []).map(r => ({ r, s: labelSpot(r, [r]) })), depth = r => l.rings.reduce((n, q) => n + (q !== r && inRing(q, ...r[0]) ? 1 : 0), 0), solid = l.rings.filter(r => depth(r) % 2 === 0);
     return solid.map((r, q) => {
       const cut = [r, ...l.rings.filter(h => h !== r && depth(h) % 2 === 1 && inRing(r, ...h[0]))], b = box([r]), t = solid.length > 1 ? `${l.no}-${q + 1}` : String(l.no), s = labelSpot(r, cut);
-      return { no: l.no, z: l.z, cut, mark: next.filter(k => k.s && inRing(r, k.s.x, k.s.y)).flatMap(k => openMarks(k.r, m.side)), labels: s ? [{ x: s.x, y: s.y, h: Math.max(1.5, Math.min(8, s.w / t.length, s.v)), t }] : [], b, w: b[2] - b[0], h: b[3] - b[1] };
+      return { no: l.no, z: l.z, cut, mark: next.filter(k => k.s && inRing(r, k.s.x, k.s.y)).flatMap(k => openMarks(k.r, m.W, m.H)), labels: s ? [{ x: s.x, y: s.y, h: Math.max(1.5, Math.min(8, s.w / t.length, s.v)), t }] : [], b, w: b[2] - b[0], h: b[3] - b[1] };
     });
   });
   const uw = W - 2 * MARGIN, uh = H - 2 * MARGIN; for (const t of items) { t.rot = !(t.w <= uw && t.h <= uh) && t.h <= uw && t.w <= uh; if (!t.rot && (t.w > uw || t.h > uh)) return { sheets: [], over: true }; }

@@ -178,3 +178,20 @@ input[type=text],input[type=number],select{width:100%;border:1px solid var(--hai
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}.spin::after{animation-duration:4s}}
 .linkish{border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:2px;color:var(--ink);font-size:inherit}
 .rs{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+/* ---- alan tutamaçları, katman paneli, önizleme ---- */
+#frame b{position:absolute;pointer-events:auto;touch-action:none}
+#frame b::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%);background:#FDFCFA;border:2px solid var(--orange)}
+#frame [data-h=n],#frame [data-h=s]{left:22px;right:22px;height:34px;cursor:ns-resize}#frame [data-h=w],#frame [data-h=e]{top:22px;bottom:22px;width:34px;cursor:ew-resize}
+#frame [data-h=n]{top:-17px}#frame [data-h=s]{bottom:-17px}#frame [data-h=w]{left:-17px}#frame [data-h=e]{right:-17px}
+#frame [data-h=nw],#frame [data-h=ne],#frame [data-h=sw],#frame [data-h=se]{width:44px;height:44px}#frame [data-h=nw]{left:-22px;top:-22px;cursor:nwse-resize}#frame [data-h=se]{right:-22px;bottom:-22px;cursor:nwse-resize}#frame [data-h=ne]{right:-22px;top:-22px;cursor:nesw-resize}#frame [data-h=sw]{left:-22px;bottom:-22px;cursor:nesw-resize}
+#frame-size{pointer-events:none}
+.wh{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}.wh .plain{height:38px}
+.more{border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}.more summary{cursor:pointer;padding:10px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between}.more summary::-webkit-details-marker{display:none}.more summary::after{content:"+";font-weight:400}.more[open] summary::after{content:"–"}.more>div{padding-bottom:12px}
+#lays,[data-style]{display:grid;gap:12px}.grp{display:grid;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--hair)}.grp .lay{grid-template-columns:18px 1fr 34px}.grp .lay.nocol{grid-template-columns:18px 1fr}.grp .lay label{font-weight:600;cursor:pointer}.row.sel{grid-template-columns:84px 1fr}.row.sel select{height:34px;font-size:14px}
+.pv{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--cream);color:var(--ink);grid-template-columns:1fr 356px}.pv[open]{display:grid}
+.pv-view{display:grid;place-items:center;overflow:hidden;min-width:0;min-height:0;background:#E9E6DE}.pv-view canvas{background:#fff;box-shadow:0 0 0 1px var(--hair)}
+.pv-side{display:grid;grid-template-rows:auto 1fr auto;gap:14px;padding:18px;background:#FDFCFA;border-left:1px solid var(--ink);min-height:0;font-size:14px;line-height:1.45}.pv-ctl{overflow:auto;display:grid;gap:14px;align-content:start;padding-right:4px}.pv-side .btn{width:100%}.pg{display:grid;gap:14px}.pg[hidden]{display:none}.pv a{color:var(--ink)}
+@media (max-width:700px){.wh{grid-template-columns:1fr 1fr auto;gap:8px}.wh input[type=number]{padding:0 8px}.pv{grid-template-columns:1fr;grid-template-rows:42dvh 1fr}.pv-side{border-left:0;border-top:1px solid var(--ink);padding:14px 16px calc(14px + env(safe-area-inset-bottom));gap:11px}}
+.cut{position:absolute;z-index:1;transform:translate(-50%,-50%);width:36px;height:36px;padding:0;border:2px solid #FDFCFA;border-radius:50%;background:var(--orange);color:var(--ink);font-weight:600;font-size:15px;line-height:1;cursor:grab;touch-action:none;box-shadow:0 0 0 1px var(--ink)}.cut::after{content:"";position:absolute;inset:-8px;border-radius:50%}.cut-m{width:28px;height:28px;background:#FDFCFA;font-size:14px}
+.mono{display:grid;grid-template-columns:1fr 34px;align-items:center;gap:10px}.mono input[type=color]{width:34px;height:24px;border:1px solid var(--hair);padding:0;background:none}
+#save[hidden]{display:none}#kaydet[aria-expanded=true]{margin-bottom:-10px}

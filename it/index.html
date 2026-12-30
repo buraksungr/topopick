@@ -67,7 +67,7 @@
     </section>
     <ol class="steps">
       <li><b class="no" aria-hidden="true">01</b><h3>Apri la mappa</h3><p>Scrivi un luogo o sposta la mappa. Passa dalle linee al satellite.</p></li>
-      <li><b class="no" aria-hidden="true">02</b><h3>Inquadra l’area</h3><p>Il riquadro resta fermo. Sposta la mappa finché il tuo sito è dentro.</p></li>
+      <li><b class="no" aria-hidden="true">02</b><h3>Inquadra l’area</h3><p>Il riquadro resta fermo. Sposta la mappa e trascina gli angoli o i lati per adattarlo al tuo sito.</p></li>
       <li><b class="no" aria-hidden="true">03</b><h3>Crea le curve</h3><p>Lascia l’equidistanza su auto o scegli da 5 a 100 m. Le curve vanno al loro posto.</p></li>
       <li><b class="no" aria-hidden="true">04</b><h3>Scarica</h3><p>Il file arriva in metri e con coordinate. Inizia subito a disegnare.</p></li>
     </ol>
@@ -113,7 +113,7 @@
 
 <div id="app" hidden>
   <div id="map"></div>
-  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span id="frame-size"></span></div>
+  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b data-h="n"></b><b data-h="s"></b><b data-h="w"></b><b data-h="e"></b><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b><span id="frame-size"></span></div>
   <button id="back" class="btn btn-s"><span class="arrow" aria-hidden="true">←</span> <span>Indietro</span></button>
   <form id="search" role="search"><input type="search" placeholder="Cerca: città, quartiere, monte" aria-label="Cerca un luogo" autocomplete="off" enterkeyhint="search"><button aria-label="Cerca"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg></button><ul id="results" hidden></ul></form>
   <div id="base" class="seg" role="group" aria-label="Tipo di mappa"><button data-base="line" aria-pressed="true">Linee</button><button data-base="sat" aria-pressed="false">Satellite</button></div>

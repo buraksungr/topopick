@@ -6,13 +6,17 @@ Haritadan alan seç, eş yükselti eğrili topografya haritasını indir. Ücret
 
 ## Ne yapar
 
-- **Harita:** 500 m, 1, 2 ve 5 km hazır boyutlar ya da 300 m ile 8 km arasında serbest kare alan; otomatik ya da 5, 10, 25, 50, 100 m eğri aralığı. Seçilen alan linke yazılır; "Linki kopyala" ile başkası aynı haritayı açar.
+- **Harita:** köşe ve kenarlarından çekilen dikdörtgen alan (uzun kenar 300 m ile 8 km arası; 1:1, 4:3, 16:9, A4, A3 hazır oranları); otomatik ya da 5, 10, 25, 50, 100 m eğri aralığı. Seçilen alan linke yazılır; "Linki kopyala" ile başkası aynı haritayı açar.
+- **Katmanlar:** altlık harita, topografya çizgileri ve harita yazıları ayrı açılıp kapanır; opaklık, renk, kalınlık ve yazı tipi (5 açık lisanslı font) ayarlanır.
+- **Önizleme:** PDF, JPEG, DWG ve DXF indirilmeden önce görülür. İndirilen dosya önizlemeyle aynıdır; kapalı katmanlar DWG ve DXF'e girmez. DXF R12 biçimi çizgi kalınlığı taşımaz.
 - **İndirme:** ölçekli PDF, DWG (AutoCAD 2000 biçimi), DXF ve JPEG. Bina, yol, su ve eğriler ayrı katmandadır; koordinatlar WGS84 / UTM, birim metredir.
-- **3D ve render:** arazi, eğri, ağaç, su, yol ve bina kütleleri veriden çizilir. Renk, ışık, bina ve ağaç düzenlenir. Üç görünüm var: Gerçekçi, Yumuşak renkli, Beyaz maket. Hazır kamera açıları kareyi doldurur; eğri çizgileri ve taban açılıp kapanır. En az 3000 px PNG ve metre ölçekli `.dae`.
+- **3D ve render:** arazi, eğri, ağaç, su, yol ve bina kütleleri veriden çizilir. Renk, ışık, bina ve ağaç düzenlenir. Üç görünüm var: Gerçekçi, Yumuşak renkli, Beyaz maket. Hazır kamera açıları kareyi doldurur; eğri çizgileri ve taban açılıp kapanır. Binalar tek renk yapılabilir, gölgeler kapatılabilir. "Kaydet" şeffaf arka planlı PNG ya da beyaz zeminli JPEG ve PDF verir; ayrıca metre ölçekli `.dae`.
 - **Gerçekçi görünüm:** çim, orman toprağı, kaya, asfalt ve su dokuları ile ağaç ve çatı modelleri kodla üretilir. Dış doku, hazır model ya da uydu fotoğrafı kullanılmaz. Çatı tipi, cephe rengi ve pencereler temsilîdir. Ağaçlar uzaktan okunsun diye olduğundan büyük çizilir.
 - **Maket modu:** ölçek ve karton kalınlığına göre numaralı katmanlar, hiza çizgileri, tabaka sayısı; lazer kesim için DXF ve SVG.
-- **Kesit, eğim haritası ve hazır pafta.**
-- **Diller:** Türkçe, İngilizce, İspanyolca, Almanca, Fransızca, İtalyanca, Portekizce. Varsayılan tarayıcı dilidir, desteklenmiyorsa İngilizce. Pafta ve harita çıktıları da seçilen dilde iner.
+- **A-A' kesiti:** 3D modelin üstünde çizilir, taşınır, bakış yönü çevrilir. Pafta gerçek geometriden üretilir (arazi profili, kesilen ve arkada görünen binalar, ağaçlar, kotlar, vaziyet planı) ve PDF, PNG, JPEG, DWG olarak iner.
+- **Toplu düzenleme:** binalar ve ağaçlar tıklayarak ya da kutuyla seçilir; toplu silinir, bina yükseklikleri birlikte değişir, geri alınır.
+- **Eğim haritası ve hazır pafta.**
+- **Diller:** Türkçe, İngilizce, İspanyolca, Almanca, Fransızca, İtalyanca, Portekizce. Her dilin kendi adresi vardır: `/` Türkçe, `/en/`, `/es/`, `/de/`, `/fr/`, `/it/`, `/pt/`. Pafta ve harita çıktıları da seçilen dilde iner.
 
 ## Hassasiyet
 
@@ -32,7 +36,7 @@ Esri karoları yalnızca "Uydu" düğmesine basılınca istenir. Anahtar geçers
 
 ## Geliştirme
 
-Derleme adımı ve sunucu yoktur.
+Sunucu yoktur. `index.html`, `js/lang/` ya da `tools/rehber/` değişince `node tools/build.mjs` dil sayfalarını, rehberleri, `sitemap.xml` ve `robots.txt`'yi yeniden üretir. Alan adı yalnızca `tools/build.mjs` içindeki `SITE` satırında durur.
 
 ```
 node tools/serve.mjs   # http://localhost:4173
@@ -45,4 +49,4 @@ Yeni dil: `js/lang/` altına aynı anahtarlarla dosya ekle, `js/i18n.js` içinde
 
 ## Lisans
 
-Kod MIT lisanslıdır. `vendor/` altındaki MapLibre GL JS (BSD-3), three.js (MIT), jsPDF (MIT) ve vektör karo kitaplıkları ile Instrument Sans yazı tipi (OFL) kendi lisanslarına tabidir.
+Kod MIT lisanslıdır. `vendor/` altındaki MapLibre GL JS (BSD-3), three.js (MIT), jsPDF (MIT) ve vektör karo kitaplıkları ile Instrument Sans, Barlow Condensed, Poppins, PT Serif ve IBM Plex Mono yazı tipleri (OFL) kendi lisanslarına tabidir.

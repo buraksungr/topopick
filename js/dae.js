@@ -4,7 +4,7 @@ import { inRing, ringArea } from './geo.js';
 const f = v => +v.toFixed(3), x = s => s.replace(/[&<>"]/g, '');
 
 export function writeDAE(S, colors) {
-  const { dem, area, osm, contours, model } = S, geos = [], nodes = [], mats = new Map(), Z = (a, b) => dem.sample(a, b), H = area.half;
+  const { dem, area, osm, contours, model } = S, { hw, hh } = area, geos = [], nodes = [], mats = new Map(), Z = (a, b) => dem.sample(a, b);
   const mat = (id, l) => { if (!mats.has(id)) mats.set(id, l); return id; };
   const geo = (id, layer, pos, { tris, lines, quads }) => {
     if (!pos.length) return false; mat(layer, colors[layer]); const n = pos.length / 3, src = `#${id}-v`;
@@ -17,10 +17,10 @@ export function writeDAE(S, colors) {
   const node = (name, body, m = '') => `<node id="n-${x(name)}" name="${x(name)}" type="NODE">${m}${body}</node>`;
 
   // Arazi: SketchUp'ı yormamak için en çok 100×100 hücre; yüzler zemin/yeşil/su malzemesine ayrılır
-  const n = Math.min(101, dem.n), st = area.size / (n - 1), P = [], hit = list => { const B = list.map(q => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of q.rings[0]) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); } return [a, b, c, d, q.rings]; }); return (u, v) => B.some(b => u >= b[0] && v >= b[1] && u <= b[2] && v <= b[3] && b[4].reduce((o, r) => o !== inRing(r, u, v), false)); };
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = i * st - H, b = j * st - H; P.push(a, b, Z(a, b)); }
+  const st = area.size / (Math.min(101, Math.max(dem.nx, dem.ny)) - 1), n = Math.max(2, Math.round(area.w / st) + 1), m = Math.max(2, Math.round(area.h / st) + 1), sx = area.w / (n - 1), sy = area.h / (m - 1), P = [], hit = list => { const B = list.map(q => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of q.rings[0]) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); } return [a, b, c, d, q.rings]; }); return (u, v) => B.some(b => u >= b[0] && v >= b[1] && u <= b[2] && v <= b[3] && b[4].reduce((o, r) => o !== inRing(r, u, v), false)); };
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = i * sx - hw, b = j * sy - hh; P.push(a, b, Z(a, b)); }
   const su = hit(osm?.water || []), ye = hit(osm?.green || []), T = { zemin: [], yesil: [], su: [] };
-  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, u = (i + .5) * st - H, v = (j + .5) * st - H; T[su(u, v) ? 'su' : ye(u, v) ? 'yesil' : 'zemin'].push(a, a + 1, a + n + 1, a, a + n + 1, a + n); }
+  for (let j = 0; j < m - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, u = (i + .5) * sx - hw, v = (j + .5) * sy - hh; T[su(u, v) ? 'su' : ye(u, v) ? 'yesil' : 'zemin'].push(a, a + 1, a + n + 1, a, a + n + 1, a + n); }
   const pack = tris => { const m = new Map(), pos = [], t = tris.map(i => { if (!m.has(i)) { m.set(i, pos.length / 3); pos.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); } return m.get(i); }); return [pos, t]; };
   for (const [k, nm] of [['zemin', 'Arazi'], ['yesil', 'Yesil_alan'], ['su', 'Su']]) { const [pos, t] = pack(T[k]); if (geo(nm, k, pos, { tris: t })) nodes.push(node(nm, inst(nm, k))); }
 

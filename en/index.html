@@ -67,7 +67,7 @@
     </section>
     <ol class="steps">
       <li><b class="no" aria-hidden="true">01</b><h3>Open the map</h3><p>Type a place name or move the map. Switch between line map and satellite.</p></li>
-      <li><b class="no" aria-hidden="true">02</b><h3>Frame the area</h3><p>The frame stays still. Move the map under it until your site is inside.</p></li>
+      <li><b class="no" aria-hidden="true">02</b><h3>Frame the area</h3><p>The frame stays still. Move the map under it, then drag the corners or edges to fit your site.</p></li>
       <li><b class="no" aria-hidden="true">03</b><h3>Create contours</h3><p>Leave the interval on auto or choose 5 to 100 m. The contours fall into place.</p></li>
       <li><b class="no" aria-hidden="true">04</b><h3>Download</h3><p>Your file comes in metres with coordinates. Start drawing right away.</p></li>
     </ol>
@@ -113,7 +113,7 @@
 
 <div id="app" hidden>
   <div id="map"></div>
-  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span id="frame-size"></span></div>
+  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b data-h="n"></b><b data-h="s"></b><b data-h="w"></b><b data-h="e"></b><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b><span id="frame-size"></span></div>
   <button id="back" class="btn btn-s"><span class="arrow" aria-hidden="true">←</span> <span>Back</span></button>
   <form id="search" role="search"><input type="search" placeholder="Search: city, district, mountain" aria-label="Search for a place" autocomplete="off" enterkeyhint="search"><button aria-label="Search"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg></button><ul id="results" hidden></ul></form>
   <div id="base" class="seg" role="group" aria-label="Map type"><button data-base="line" aria-pressed="true">Lines</button><button data-base="sat" aria-pressed="false">Satellite</button></div>

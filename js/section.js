@@ -1,5 +1,6 @@
 // Kesit: haritada iki nokta -> profil, PDF ve DXF
 import { writeDXF } from './cad.js';
+import { FACE } from './stil.js';
 import { t, num as tr, lang } from './i18n.js';
 const nice = (r, n) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find(s => r / s <= n) || 5000;
 export function profile(dem, a, b, ex = 1, n = 300) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), P = []; for (let i = 0; i <= n; i++) { const k = i / n; P.push([L * k, dem.sample(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k)]); } let min = Infinity, max = -Infinity; for (const p of P) { min = Math.min(min, p[1]); max = Math.max(max, p[1]); } const g = nice(1, Math.min(8 / Math.max(max - min, 4), 60 * ex / L)); // aralık en az L/60: kot yazıları çakışmaz
@@ -14,7 +15,7 @@ export function openSection({ S, map, panel, title, download, fname, busy, toast
   let pts = [], ex = 1, P = null; const geo = () => ({ type: 'FeatureCollection', features: [...(pts.length === 2 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pts.map(p => S.area.toLL(...p)) } }] : []), ...pts.map((p, i) => ({ type: 'Feature', properties: { t: 'AB'[i] }, geometry: { type: 'Point', coordinates: S.area.toLL(...p) } }))] });
   map.addSource('kesit', { type: 'geojson', data: geo() }); map.addLayer({ id: 'kesit', type: 'line', source: 'kesit', filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-color': '#E64A19', 'line-width': 3 } });
   map.addLayer({ id: 'kesit-n', type: 'circle', source: 'kesit', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-color': '#E64A19', 'circle-radius': 11, 'circle-stroke-color': '#F7F5F0', 'circle-stroke-width': 2 } });
-  map.addLayer({ id: 'kesit-t', type: 'symbol', source: 'kesit', filter: ['==', ['geometry-type'], 'Point'], layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#1A1A1A' } });
+  map.addLayer({ id: 'kesit-t', type: 'symbol', source: 'kesit', filter: ['==', ['geometry-type'], 'Point'], layout: { 'text-field': ['get', 't'], 'text-font': [FACE('instrument')], 'text-size': 13, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#1A1A1A' } });
   const draw = () => {
     map.getSource('kesit').setData(geo()); P = pts.length === 2 ? profile(S.dem, ...pts, ex) : null;
     panel.innerHTML = `${title(t('section'))}` + (!P ? `<p>${pts.length ? t('secB') : t('secA')}</p>` : `<div class="preview">${svg()}</div><dl class="facts"><dt>${t('length')}</dt><dd>${tr(P.L)} m</dd><dt>${t('elev')}</dt><dd>${tr(P.min)} – ${tr(P.max)} m</dd></dl>
@@ -31,7 +32,7 @@ export function openSection({ S, map, panel, title, download, fname, busy, toast
     const T = P.P.map(p => [X(p[0]), Y(p[1])]); g.fill([[[x, y], ...T, [x + W, y]]], '#EAE7DD'); g.line(T, { w: .6 }); g.line([[x, y], [x + W, y]], { w: .3 }); g.text('A', x, Y(P.hi) - 4, { size: 14, bold: true, color: '#E64A19' }); g.text('B', x + W, Y(P.hi) - 4, { size: 14, bold: true, color: '#E64A19', align: 'right' });
     const ll = pts.map(p => { const q = S.area.toLL(...p); return `${q[1].toFixed(5)}, ${q[0].toFixed(5)}`; }); g.text(`${t('length')} ${tr(P.L)} m    ${t('elev')} ${tr(P.min)} – ${tr(P.max)} m    A ${ll[0]}    B ${ll[1]}`, 20, 273, { size: 9 }); g.text(PRECISION + ' ' + SOURCES, 20, 281, { size: 6.5, color: '#6B6963', max: 380 }); return g.blob();
   }
-  const click = e => { if (pts.length === 2) return; const p = S.area.fromMerc(e.lngLat.lng / 360 + .5, .5 - Math.asinh(Math.tan(e.lngLat.lat * Math.PI / 180)) / (2 * Math.PI)), H = S.area.half; if (Math.abs(p[0]) > H || Math.abs(p[1]) > H) return toast(t('secout')); if (pts[0] && Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]) < S.area.size / 100) return toast(t('secnear')); pts.push(p); draw(); };
+  const click = e => { if (pts.length === 2) return; const p = S.area.fromMerc(e.lngLat.lng / 360 + .5, .5 - Math.asinh(Math.tan(e.lngLat.lat * Math.PI / 180)) / (2 * Math.PI)), { hw, hh } = S.area; if (Math.abs(p[0]) > hw || Math.abs(p[1]) > hh) return toast(t('secout')); if (pts[0] && Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]) < S.area.size / 100) return toast(t('secnear')); pts.push(p); draw(); };
   map.on('click', click); map.getCanvas().style.cursor = 'crosshair'; draw();
   return { close() { map.off('click', click); map.getCanvas().style.cursor = ''; for (const l of ['kesit-t', 'kesit-n', 'kesit']) map.removeLayer(l); map.removeSource('kesit'); } };
 }

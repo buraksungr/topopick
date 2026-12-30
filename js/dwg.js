@@ -2,17 +2,18 @@
 // Boş bir R2000 şablonuna varlıkları ekler, nesne haritasını ve CRC'leri yeniden kurar.
 import { BitReader, BitWriter, crc16, mc, ms } from './dwgbits.js';
 import T from './dwgtemplate.js';
+import { aciOf, lineweight } from './caddata.js';
 
 const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 // Türkçe karakterler: dosya kod sayfası 1252, eksikler \U+XXXX kaçışıyla yazılır
 export const cadText = s => [...s].map(c => c.charCodeAt(0) < 127 ? c : '\\U+' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')).join('');
 
-function entity(type, handle, prev, next, layer, data, extra) {
+function entity(type, handle, prev, next, layer, e, data, extra) {
   const w = new BitWriter(512);
   w.h(0, handle); w.bs(0);            // EED yok
   w.bit(0); w.bits(2, 2); w.bl(0);    // önizleme yok, model uzayı, tepki verici yok
   w.bit(0);                           // önceki/sonraki bağları açıkça yaz
-  w.bs(256); w.bd(1); w.bits(0, 2); w.bits(0, 2); w.bs(0); w.rc(29); // katmandan renk, çizgi tipi, kalınlık
+  w.bs(e.color ? aciOf(e.color) : 256); w.bd(1); w.bits(0, 2); w.bits(0, 2); w.bs(0); w.rc(e.lw ? lineweight(e.lw).code : 29); // renk ve kalınlık verilmemişse katmandan
   data(w);
   const head = new BitWriter(8); head.bs(type);
   const bits = head.n + 32 + w.n;
@@ -46,8 +47,18 @@ function text(e) {
   };
 }
 
-/** entities: {type:'pl',layer,pts,z,closed} | {type:'text',layer,x,y,z,h,rot,text} (metre) -> Uint8Array */
-export function writeDWG(entities) {
+/** Dolu üçgen ya da dörtgen */
+const solid = e => w => { w.bit(1); w.bd(e.z || 0); const [a, b, c, d = c] = e.pts; for (const p of [a, b, d, c]) { w.rd(p[0]); w.rd(p[1]); } w.bit(1); };
+/** Yazı stili: font ailesi adıyla yazılır; bilgisayarda kurulu değilse AutoCAD benzer bir fonta geçer */
+function styleObject({ family, bold }) {
+  const src = un64(T.styleT.body), d = new BitWriter(256), S = T.styleT, name = [0, family.length, 0, 0x21, ...[...family].map(c => c.charCodeAt(0)), 71, 34, 0, 0, bold ? 2 : 0];
+  d.h(0, S.h); d.bs(name.length); d.h(5, T.styleT.app); for (const v of name) d.rc(v); d.bs(0); d.copy(src, S.from, S.to); d.tv(family === 'Arial' ? 'arial.ttf' : ''); d.tv('');
+  const o = new BitWriter(d.n / 8 + 64); o.bs(53); o.rl(o.n + 32 + d.n); o.copy(d.b, 0, d.n); o.copy(src, S.bits, src.length * 8); return seal(o.bytes());
+}
+
+const KIND = { text: 1, solid: 31, pl: 77 };
+/** entities: {type:'pl',layer,pts,z,closed} | {type:'solid',layer,pts} | {type:'text',layer,x,y,z,h,rot,text} (metre); color '#rrggbb', lw mm isteğe bağlı -> Uint8Array */
+export function writeDWG(entities, font = { family: 'Arial' }) {
   if (entities.length < 2) throw Error('DWG için en az iki varlık gerekir');
   const N = entities.length, hOf = i => i < 0 || i >= N ? 0 : i === 0 ? T.first : i === N - 1 ? T.last : T.first + i;
   const prefix = un64(T.prefix), chunks = [prefix], map = T.map.map(m => [...m]);
@@ -57,8 +68,9 @@ export function writeDWG(entities) {
     const layer = T.layers[e.layer] ?? T.layers['0'], isT = e.type === 'text';
     for (const [x, y] of isT ? [[e.x, e.y]] : e.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     map.push([hOf(i), pos]);
-    put(entity(isT ? 1 : 77, hOf(i), hOf(i - 1), hOf(i + 1), layer, isT ? text(e) : lwpolyline(e), isT ? T.style : 0));
+    put(entity(KIND[e.type], hOf(i), hOf(i - 1), hOf(i + 1), layer, e, isT ? text(e) : e.type === 'solid' ? solid(e) : lwpolyline(e), isT ? T.style : 0));
   });
+  map.push([T.styleT.h, pos]); put(styleObject(font));
 
   { // etkin görünümü çizime ortala, yoksa UTM koordinatları ekran dışında kalır
     const src = un64(T.vport.body), r = new BitReader(src, T.vport.after), w = new BitWriter(src.length + 32);

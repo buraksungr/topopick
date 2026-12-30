@@ -2,6 +2,7 @@
 // Çalıştırma: node tools/make-dwg-template.mjs
 import fs from 'node:fs';
 import { BitReader, BitWriter, crc16 } from '../js/dwgbits.js';
+import { LAYER_COLORS } from '../js/caddata.js';
 
 const b = new Uint8Array(fs.readFileSync(new URL('./seed-r2000.dwg', import.meta.url)));
 const dv = new DataView(b.buffer);
@@ -20,7 +21,7 @@ for (const o of objs) {
   let q = o.l, sz = 0, m = 1, w; do { w = dv.getUint16(q, true); q += 2; sz += (w & 0x7fff) * m; m *= 0x8000; } while (w & 0x8000);
   o.body = b.slice(q, q + sz); o.raw = b.slice(o.l, q + sz + 2);
   const r = new BitReader(o.body); o.type = r.bs(); o.bits = r.rl(); r.h();
-  if ([49, 51, 53, 57, 65].includes(o.type)) { let e; while ((e = r.bs())) { r.h(); r.n += e * 8; } r.bl(); o.nameAt = r.n; o.name = r.tv(); o.after = r.n; }
+  if ([49, 51, 53, 57, 65, 67].includes(o.type)) { let e; while ((e = r.bs())) { r.h(); r.n += e * 8; } r.bl(); o.nameAt = r.n; o.name = r.tv(); o.after = r.n; }
 }
 const seedOld = Math.max(...objs.map(o => o.h)) + 1;
 
@@ -76,13 +77,27 @@ console.log('ikinci başlık yuvaları', slots);
 const out = []; let pos = 0; const put = a => { out.push(a); pos += a.length; };
 put(b.slice(0, loc[0].at)); const L0 = [pos, hbuf.length]; put(hbuf);
 const L1 = [pos, loc[1].size]; put(b.slice(loc[1].at, loc[1].at + loc[1].size));
+// Katmanlar: tohumdakilere renk verilir, eksikler SU katmanının kopyasıyla eklenir ve LAYER_CONTROL listesine yazılır
+{
+  const L = objs.filter(o => o.type === 51), ctl = objs.find(o => o.type === 50), src = L.find(o => o.name === 'SU'); let next = seedOld + 1; const added = [];
+  const layer = (o, h, name, color) => { const r = new BitReader(o.body, o.after); r.bit(); r.bs(); r.bit(); r.bs(); const at = r.n; r.bs(); const w = new BitWriter(); w.h(0, h); w.bs(0); w.bl(0); w.tv(name); w.copy(o.body, o.after, at); w.bs(color); w.copy(o.body, r.n, o.bits); return frame(51, w, o); };
+  const frame = (type, data, o) => { const w = new BitWriter(); w.bs(type); w.rl(w.n + 32 + data.n); w.copy(data.b, 0, data.n); w.copy(o.body, o.bits, o.body.length * 8); return w.bytes(); };
+  for (const o of L) if (LAYER_COLORS[o.name]) { o.body = layer(o, o.h, o.name, LAYER_COLORS[o.name]); o.raw = null; }
+  for (const name in LAYER_COLORS) if (!L.some(o => o.name === name)) { const h = next++; if (h >= 256 || h >= FIRST) throw Error('tutamaç taştı'); added.push(h); objs.push({ h, type: 51, name, body: layer(src, h, name, LAYER_COLORS[name]) }); }
+  const r = new BitReader(ctl.body); r.bs(); r.rl(); const at = r.n; r.h(); r.bs(); r.bl(); const upto = r.n, n = r.bl(), q = new BitReader(ctl.body, ctl.bits); for (let i = 0; i < n + 2; i++) q.h();
+  const w = new BitWriter(), d = new BitWriter(); d.copy(ctl.body, at, upto); d.bl(n + added.length); w.bs(50); w.rl(w.n + 32 + d.n); w.copy(d.b, 0, d.n); w.copy(ctl.body, ctl.bits, q.n); for (const h of added) w.h(2, h); ctl.body = w.bytes(); ctl.raw = null;
+}
+// Standard yazı stili: font adı yazıcıda seçilir. head: EED'den sonra ad ve ölçüler, tail: tutamaçlar
+const std = objs.find(o => o.type === 53 && o.name === 'Standard'), styleT = (() => {
+  const r = new BitReader(std.body); r.bs(); r.rl(); r.h(); r.bs(); const a = r.n; r.bl(); r.tv(); r.bit(); r.bs(); r.bit(); r.bit(); r.bit(); r.bd(); r.bd(); r.bd(); r.rc(); r.bd(); return { h: std.h, body: std.body, from: a, to: r.n, bits: std.bits, app: objs.find(o => o.type === 67 && new BitReader(o.body, o.nameAt).tv() === 'ACAD').h };
+})();
 const map = [];
-for (const o of objs) { if (o.type === 77 || o === vport) continue; map.push([o.h, pos]); put(o.raw || wrap(o.body)); }
+for (const o of objs) { if (o.type === 77 || o === vport || o === std) continue; map.push([o.h, pos]); put(o.raw || wrap(o.body)); }
 const prefix = Buffer.concat(out);
 const layers = Object.fromEntries(objs.filter(o => o.type === 51).map(o => [o.name, o.h]));
-const style = objs.find(o => o.type === 53 && o.name === 'Standard').h;
+const style = std.h;
 const b64 = a => Buffer.from(a).toString('base64');
-fs.writeFileSync(new URL('../js/dwgtemplate.js', import.meta.url), `// tools/make-dwg-template.mjs üretti, elle düzenlemeyin.\nexport default ${JSON.stringify({ prefix: b64(prefix), map, L0, L1, L5: [loc[5].at, loc[5].size], second: b64(second), slots, tail: b64(b.slice(loc[4].at, loc[4].at + loc[4].size)), layers, style, first: FIRST, last: LAST, vport: { h: vport.h, body: b64(vport.body), bits: vport.bits, after: vport.after } })};\n`);
+fs.writeFileSync(new URL('../js/dwgtemplate.js', import.meta.url), `// tools/make-dwg-template.mjs üretti, elle düzenlemeyin.\nexport default ${JSON.stringify({ prefix: b64(prefix), map, L0, L1, L5: [loc[5].at, loc[5].size], second: b64(second), slots, tail: b64(b.slice(loc[4].at, loc[4].at + loc[4].size)), layers, style, styleT: { ...styleT, body: b64(styleT.body) }, first: FIRST, last: LAST, vport: { h: vport.h, body: b64(vport.body), bits: vport.bits, after: vport.after } })};\n`);
 console.log({ layers, style, vport: vport.h.toString(16), objs: map.length, prefix: prefix.length });
 { // örnek LWPOLYLINE ve VPORT dökümü
   const o = pl[0], r = new BitReader(o.body); r.bs(); r.rl(); console.log('H', r.h(), 'eed', r.bs(), 'gr', r.bit(), 'mode', r.bits(2), 'react', r.bl(), 'nolinks', r.bit(), 'col', r.bs(), 'lts', r.bd(), 'ltf', r.bits(2), 'ps', r.bits(2), 'inv', r.bs(), 'lw', r.rc(), 'flag', r.bs(), 'n', r.bl(), 'bits', r.n, o.bits);

@@ -4,22 +4,23 @@ export const mercX = lng => lng / 360 + 0.5;
 export const mercY = lat => 0.5 - Math.asinh(Math.tan(lat / R2D)) / (2 * Math.PI);
 export const invLat = y => Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI)) * R2D;
 
-/** Kuzeye hizalı kare alan. west/east boylam, center enlem. */
-export function makeArea(west, east, lat) {
-  const x0 = mercX(west), x1 = mercX(east), cx = (x0 + x1) / 2, cy = mercY(lat), M = C * Math.cos(lat / R2D), size = (x1 - x0) * M;
+/** Kuzeye hizalı dikdörtgen alan. west/east boylam, lat orta enlem, ratio en/boy (1: kare).
+ * w, h: en ve boy (metre); hw, hh: yarıları; size: uzun kenar, half: yarısı. */
+export function makeArea(west, east, lat, ratio = 1) {
+  const x0 = mercX(west), x1 = mercX(east), cx = (x0 + x1) / 2, cy = mercY(lat), M = C * Math.cos(lat / R2D), w = (x1 - x0) * M, h = w / ratio, size = Math.max(w, h);
   const toLL = (x, y) => [(cx + x / M - 0.5) * 360, invLat(cy - y / M)];
-  return { cx, cy, M, size, half: size / 2, lng: (cx - 0.5) * 360, lat, toLL, fromMerc: (mx, my) => [(mx - cx) * M, (cy - my) * M], zone: utmZone((cx - 0.5) * 360) };
+  return { cx, cy, M, w, h, hw: w / 2, hh: h / 2, size, half: size / 2, lng: (cx - 0.5) * 360, lat, toLL, fromMerc: (mx, my) => [(mx - cx) * M, (cy - my) * M], zone: utmZone((cx - 0.5) * 360) };
 }
 
-/** Merkezi ve kenarı (metre) bilinen alan */
-export const areaAt = (lat, lng, size) => { const d = size / (C * Math.cos(lat / R2D)) * 180; return makeArea(lng - d, lng + d, lat); };
-export const MIN = 300, MAX = 8000;
-/** Alanın linkteki yazımı: #harita=enlem,boylam,kenar[,aralık]. Aralık varsa link hazır haritayı açar. */
-export const writeLink = (a, interval) => `#harita=${[a.lat.toFixed(6), a.lng.toFixed(6), Math.round(a.size), interval].filter(v => v != null).join(',')}`;
+/** Merkezi, eni ve boyu (metre) bilinen alan */
+export const areaAt = (lat, lng, w, h = w) => { const d = w / (C * Math.cos(lat / R2D)) * 180; return makeArea(lng - d, lng + d, lat, w / h); };
+export const MIN = 300, MAX = 8000, SIDE = 200; // uzun kenarın sınırları, SIDE kısa kenarın alt sınırı (metre)
+/** Alanın linkteki yazımı: #harita=enlem,boylam,kenar[,aralık]; kare değilse kenar yerine enxboy. Aralık varsa link hazır haritayı açar. */
+export const writeLink = (a, interval) => `#harita=${[a.lat.toFixed(6), a.lng.toFixed(6), Math.round(a.w) === Math.round(a.h) ? Math.round(a.w) : `${Math.round(a.w)}x${Math.round(a.h)}`, interval].filter(v => v != null).join(',')}`;
 export function readLink(hash) {
-  const m = /^#harita=(-?[\d.]+),(-?[\d.]+),(\d+)(?:,(auto|\d+))?$/.exec(hash.replace(/%2C/gi, ',')); if (!m) return null;
-  const [lat, lng, size] = m.slice(1, 4).map(Number); if (!(Math.abs(lat) <= 84 && Math.abs(lng) <= 180 && size >= MIN && size <= MAX)) return null;
-  return { lat, lng, size, interval: !m[4] ? null : INTERVALS.includes(+m[4]) ? +m[4] : 'auto' };
+  const m = /^#harita=(-?[\d.]+),(-?[\d.]+),(\d+)(?:x(\d+))?(?:,(auto|\d+))?$/.exec(hash.replace(/%2C/gi, ',')); if (!m) return null;
+  const [lat, lng, w] = m.slice(1, 4).map(Number), h = m[4] ? +m[4] : w, size = Math.max(w, h), side = Math.min(w, h); if (!(Math.abs(lat) <= 84 && Math.abs(lng) <= 180 && size >= MIN && size <= MAX && side >= SIDE)) return null;
+  return { lat, lng, w, h, interval: !m[5] ? null : INTERVALS.includes(+m[5]) ? +m[5] : 'auto' };
 }
 
 export const utmZone = lng => Math.floor((lng + 180) / 6) + 1;
@@ -35,12 +36,12 @@ export function toUTM(lng, lat, zone) {
 export const localToUTM = (area, x, y) => toUTM(...area.toLL(x, y), area.zone);
 
 const TERRAIN = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium';
-/** Alan için n×n yükseklik ızgarası. satır 0 = güney, sütun 0 = batı. */
+/** Alan için nx×ny yükseklik ızgarası. satır 0 = güney, sütun 0 = batı. */
 export async function loadDEM(area, signal) {
-  const n = Math.max(96, Math.min(320, Math.round(area.size / 10))), step = area.size / (n - 1);
+  const n = Math.max(96, Math.min(320, Math.round(area.size / 10))), step = area.size / (n - 1), cells = v => Math.max(32, Math.round(v / step) + 1), nx = cells(area.w), ny = cells(area.h), sx = area.w / (nx - 1), sy = area.h / (ny - 1);
   const z = Math.max(8, Math.min(14, Math.ceil(Math.log2(area.M / 256 / Math.max(step, 7)))));
   const W = 2 ** z * 256, px = x => (area.cx + x / area.M) * W - 0.5, py = y => (area.cy - y / area.M) * W - 0.5;
-  const tx0 = Math.floor(px(-area.half) / 256), tx1 = Math.floor((px(area.half) + 1) / 256), ty0 = Math.floor(py(area.half) / 256), ty1 = Math.floor((py(-area.half) + 1) / 256);
+  const tx0 = Math.floor(px(-area.hw) / 256), tx1 = Math.floor((px(area.hw) + 1) / 256), ty0 = Math.floor(py(area.hh) / 256), ty1 = Math.floor((py(-area.hh) + 1) / 256);
   const cw = (tx1 - tx0 + 1) * 256, ch = (ty1 - ty0 + 1) * 256;
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   const g = cv.getContext('2d', { willReadFrequently: true }); const jobs = [];
@@ -53,37 +54,38 @@ export async function loadDEM(area, signal) {
   await Promise.all(jobs);
   const d = g.getImageData(0, 0, cw, ch).data;
   const at = (x, y) => { const i = (Math.min(ch - 1, y) * cw + Math.min(cw - 1, x)) * 4; return d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768; };
-  let h = new Float32Array(n * n);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const X = px(-area.half + i * step) - tx0 * 256, Y = py(-area.half + j * step) - ty0 * 256, x = Math.max(0, Math.floor(X)), y = Math.max(0, Math.floor(Y)), u = X - x, v = Y - y;
-    h[j * n + i] = (at(x, y) * (1 - u) + at(x + 1, y) * u) * (1 - v) + (at(x, y + 1) * (1 - u) + at(x + 1, y + 1) * u) * v;
+  let h = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const X = px(-area.hw + i * sx) - tx0 * 256, Y = py(-area.hh + j * sy) - ty0 * 256, x = Math.max(0, Math.floor(X)), y = Math.max(0, Math.floor(Y)), u = X - x, v = Y - y;
+    h[j * nx + i] = (at(x, y) * (1 - u) + at(x + 1, y) * u) * (1 - v) + (at(x, y + 1) * (1 - u) + at(x + 1, y + 1) * u) * v;
   }
   // Kaynak ~30 m; daha sık örneklenince oluşan basamakları yumuşat
-  const r = Math.round(14 / step); if (r > 0) { h = blur(h, n, r); h = blur(h, n, r); }
-  return demFrom(h, n, area.size);
+  const rx = Math.round(14 / sx), ry = Math.round(14 / sy); if (rx || ry) { h = blur(h, nx, ny, rx, ry); h = blur(h, nx, ny, rx, ry); }
+  return demFrom(h, nx, area.w, ny, area.h);
 }
-export function demFrom(h, n, size) {
+/** h: satır satır kotlar (nx×ny), w×d: metre olarak en ve boy */
+export function demFrom(h, nx, w, ny = nx, d = w) {
   let min = Infinity, max = -Infinity; for (const v of h) { if (v < min) min = v; if (v > max) max = v; }
-  const step = size / (n - 1), half = size / 2;
+  const sx = w / (nx - 1), sy = d / (ny - 1), hw = w / 2, hh = d / 2;
   const sample = (x, y) => {
-    const X = Math.max(0, Math.min(n - 1.0001, (x + half) / step)), Y = Math.max(0, Math.min(n - 1.0001, (y + half) / step)), i = X | 0, j = Y | 0, u = X - i, v = Y - j, k = j * n + i;
-    return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + n] * (1 - u) + h[k + n + 1] * u) * v;
+    const X = Math.max(0, Math.min(nx - 1.0001, (x + hw) / sx)), Y = Math.max(0, Math.min(ny - 1.0001, (y + hh) / sy)), i = X | 0, j = Y | 0, u = X - i, v = Y - j, k = j * nx + i;
+    return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + nx] * (1 - u) + h[k + nx + 1] * u) * v;
   };
-  return { h, n, step, half, size, min, max, sample };
+  return { h, nx, ny, sx, sy, hw, hh, w, d, step: Math.max(sx, sy), min, max, sample };
 }
-function blur(a, n, r) {
-  const t = new Float32Array(n * n), o = new Float32Array(n * n), w = 2 * r + 1, c = v => v < 0 ? 0 : v >= n ? n - 1 : v;
-  for (let j = 0; j < n; j++) { let s = 0; for (let k = -r; k <= r; k++) s += a[j * n + c(k)]; for (let i = 0; i < n; i++) { t[j * n + i] = s / w; s += a[j * n + c(i + r + 1)] - a[j * n + c(i - r)]; } }
-  for (let i = 0; i < n; i++) { let s = 0; for (let k = -r; k <= r; k++) s += t[c(k) * n + i]; for (let j = 0; j < n; j++) { o[j * n + i] = s / w; s += t[c(j + r + 1) * n + i] - t[c(j - r) * n + i]; } }
+function blur(a, n, m, r, q) {
+  const t = new Float32Array(n * m), o = new Float32Array(n * m), clamp = l => v => v < 0 ? 0 : v >= l ? l - 1 : v, c = clamp(n), e = clamp(m);
+  for (let j = 0; j < m; j++) { let s = 0; for (let k = -r; k <= r; k++) s += a[j * n + c(k)]; for (let i = 0; i < n; i++) { t[j * n + i] = s / (2 * r + 1); s += a[j * n + c(i + r + 1)] - a[j * n + c(i - r)]; } }
+  for (let i = 0; i < n; i++) { let s = 0; for (let k = -q; k <= q; k++) s += t[e(k) * n + i]; for (let j = 0; j < m; j++) { o[j * n + i] = s / (2 * q + 1); s += t[e(j + q + 1) * n + i] - t[e(j - q) * n + i]; } }
   return o;
 }
 
 /** Tek seviye için birleştirilmiş eğriler. closed=true: ">= seviye" bölgesinin kapalı sınırları. */
 export function isolines(dem, level, closed = false) {
-  const { step, half } = dem, p = closed ? 1 : 0, n = dem.n + 2 * p; level += 1e-4;
-  const val = (i, j) => { i -= p; j -= p; return i < 0 || j < 0 || i >= dem.n || j >= dem.n ? -1e9 : dem.h[j * dem.n + i]; };
+  const { sx, sy, hw, hh, nx, ny } = dem, p = closed ? 1 : 0, n = nx + 2 * p, m = ny + 2 * p; level += 1e-4;
+  const val = (i, j) => { i -= p; j -= p; return i < 0 || j < 0 || i >= nx || j >= ny ? -1e9 : dem.h[j * nx + i]; };
   const link = new Map(), join = (a, b) => { (link.get(a) || link.set(a, []).get(a)).push(b); (link.get(b) || link.set(b, []).get(b)).push(a); };
-  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+  for (let j = 0; j < m - 1; j++) for (let i = 0; i < n - 1; i++) {
     const a = val(i, j), b = val(i + 1, j), c = val(i + 1, j + 1), d = val(i, j + 1), k = (a >= level ? 1 : 0) | (b >= level ? 2 : 0) | (c >= level ? 4 : 0) | (d >= level ? 8 : 0);
     if (k === 0 || k === 15) continue;
     const S = 2 * (j * n + i), E = 2 * (j * n + i + 1) + 1, N = 2 * ((j + 1) * n + i), W = 2 * (j * n + i) + 1, hi = (a + b + c + d) / 4 >= level;
@@ -96,8 +98,8 @@ export function isolines(dem, level, closed = false) {
   }
   const pt = e => {
     const v = e & 1, q = e >> 1, i = q % n, j = (q - i) / n, a = val(i, j), b = v ? val(i, j + 1) : val(i + 1, j), t = (level - a) / (b - a);
-    const c = u => Math.max(-half, Math.min(half, (u - p) * step - half));
-    return [c(i + (v ? 0 : t)), c(j + (v ? t : 0))];
+    const c = (u, s, l) => Math.max(-l, Math.min(l, (u - p) * s - l));
+    return [c(i + (v ? 0 : t), sx, hw), c(j + (v ? t : 0), sy, hh)];
   };
   const out = [];
   const walk = s => {
@@ -120,16 +122,16 @@ export function contours(dem, interval) {
   return out;
 }
 
-/** Ana eğrilerdeki kot yazılarının yerleri: eğri boyunca sık, birbirinden en az gap metre uzak */
-export function labelSpots(list, size) {
-  const every = size / 6, gap = size / 13, edge = size / 2 - size / 40, out = [];
+/** Ana eğrilerdeki kot yazılarının yerleri: eğri boyunca sık, birbirinden en az gap metre uzak. w×h: alanın eni ve boyu */
+export function labelSpots(list, w0, h0 = w0) {
+  const size = Math.max(w0, h0), every = size / 6, gap = size / 13, ex = w0 / 2 - size / 40, ey = h0 / 2 - size / 40, out = [];
   for (const c of list) if (c.index) {
     const P = c.closed ? [...c.pts, c.pts[0]] : c.pts, D = [0]; for (let i = 1; i < P.length; i++) D.push(D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     const len = D.at(-1), w = size / 34; if (len < size / 9) continue; const n = Math.max(1, Math.round(len / every));
     const at = s => { let i = 1; while (i < P.length - 1 && D[i] < s) i++; const t = (s - D[i - 1]) / (D[i] - D[i - 1] || 1); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t]; };
     for (let k = 0; k < n; k++) for (const o of [0, .15, -.15, .3, -.3]) {
       const s = (k + .5 + o) * len / n, p = at(s), a = at(Math.max(0, s - w / 2)), b = at(Math.min(len, s + w / 2)), d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (Math.abs(p[0]) > edge || Math.abs(p[1]) > edge || d < w * .85 || out.some(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < gap)) continue; // kenar, keskin dönüş, komşu yazı
+      if (Math.abs(p[0]) > ex || Math.abs(p[1]) > ey || d < w * .85 || out.some(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < gap)) continue; // kenar, keskin dönüş, komşu yazı
       let r = Math.atan2(b[1] - a[1], b[0] - a[0]); if (r > Math.PI / 2) r -= Math.PI; if (r < -Math.PI / 2) r += Math.PI; out.push({ p, rot: r, z: c.z }); break;
     }
   }
@@ -139,13 +141,13 @@ export function labelSpots(list, size) {
 /** Eğim yüzdesi (Horn) ve sınıf dağılımı. Renkler: %0-10, %10-20, %20-30, %30 üstü */
 export const SLOPES = ['#F7F5F0', '#F4BBA5', '#E64A19', '#1A1A1A'];
 export function slope(dem) {
-  const { h, n, step } = dem, cls = new Uint8Array(n * n), share = [0, 0, 0, 0], c = v => v < 0 ? 0 : v >= n ? n - 1 : v;
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const q = (a, b) => h[c(j + b) * n + c(i + a)], ex = i === 0 || i === n - 1 ? 2 : 1, ey = j === 0 || j === n - 1 ? 2 : 1;
-    const dx = (q(1, -1) + 2 * q(1, 0) + q(1, 1) - q(-1, -1) - 2 * q(-1, 0) - q(-1, 1)) / (8 * step) * ex, dy = (q(-1, 1) + 2 * q(0, 1) + q(1, 1) - q(-1, -1) - 2 * q(0, -1) - q(1, -1)) / (8 * step) * ey;
-    const s = Math.hypot(dx, dy) * 100, k = s < 10 ? 0 : s < 20 ? 1 : s < 30 ? 2 : 3; cls[j * n + i] = k; share[k]++;
+  const { h, nx, ny, sx, sy } = dem, cls = new Uint8Array(nx * ny), share = [0, 0, 0, 0], c = (v, n) => v < 0 ? 0 : v >= n ? n - 1 : v;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const q = (a, b) => h[c(j + b, ny) * nx + c(i + a, nx)], ex = i === 0 || i === nx - 1 ? 2 : 1, ey = j === 0 || j === ny - 1 ? 2 : 1;
+    const dx = (q(1, -1) + 2 * q(1, 0) + q(1, 1) - q(-1, -1) - 2 * q(-1, 0) - q(-1, 1)) / (8 * sx) * ex, dy = (q(-1, 1) + 2 * q(0, 1) + q(1, 1) - q(-1, -1) - 2 * q(0, -1) - q(1, -1)) / (8 * sy) * ey;
+    const s = Math.hypot(dx, dy) * 100, k = s < 10 ? 0 : s < 20 ? 1 : s < 30 ? 2 : 3; cls[j * nx + i] = k; share[k]++;
   }
-  return { cls, n, share: share.map(v => v / (n * n) * 100) };
+  return { cls, nx, ny, share: share.map(v => v / (nx * ny) * 100) };
 }
 
 // ---- kırpma ----

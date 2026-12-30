@@ -43,9 +43,9 @@ export function roofKind(b, box) {
 
 /** Ağaç kayıtlarını örneklere açar: orman hücresi birden çok ağaçla dolar. limit: en çok örnek */
 export function plantTrees(S, limit) {
-  const T = S.model.trees, F = S.forest, out = [], nf = T.reduce((a, t) => a + (t.k === 1), 0), gap = F?.gap || 20, H = S.area.half;
+  const T = S.model.trees, F = S.forest, out = [], nf = T.reduce((a, t) => a + (t.k === 1), 0), gap = F?.gap || 20, H = S.area.half, { hw = H, hh = H } = S.area;
   const n = nf ? Math.max(1, Math.min(Math.ceil((gap / 5.2) ** 2), Math.floor((limit - (T.length - nf)) / nf))) : 1, crown = Math.max(2.3, Math.min(9, gap / Math.sqrt(n) * .92));
-  const inside = (x, y) => { if (Math.abs(x) >= H || Math.abs(y) >= H) return false; const N = F.N, k = N / S.area.size; return F.mask[Math.min(N - 1, (H - y) * k | 0) * N + Math.min(N - 1, (x + H) * k | 0)] > 200; };
+  const inside = (x, y) => { if (Math.abs(x) >= hw || Math.abs(y) >= hh) return false; const N = F.N, k = N / S.area.size; return F.mask[Math.min(N - 1, (H - y) * k | 0) * N + Math.min(N - 1, (x + H) * k | 0)] > 200; };
   T.forEach((t, ti) => {
     const wood = t.k === 1, m = wood ? n : 1, grove = (Math.sin(t.x / 170) + Math.sin(t.y / 130 + 1.7) + Math.sin((t.x + t.y) / 310)) / 6 + .5;
     for (let j = 0; j < m; j++) {

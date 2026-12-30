@@ -13,7 +13,7 @@ export function openMaket({ S, panel, title, download, fname, busy }) {
     const m = makeLayers(S.dem, st.scale, st.thick), err = $('#me'); N = m.layers.length ? nest(m, SHEETS[st.sheet]) : null;
     const bad = !N ? t('mmany', { n: m.count }) : N.over ? t('mover', { n: n(m.side / 10) }) : m.count < 3 ? t('mflat') : '';
     err.textContent = bad; err.hidden = !bad; const ok = N && !N.over; $('#mdxf').disabled = $('#msvg').disabled = !ok;
-    $('#mf').innerHTML = `<dt>${t('msize')}</dt><dd>${n(m.side / 10)} × ${n(m.side / 10)} cm</dd><dt>${t('layer')}</dt><dd>${t('meach', { n: m.count, s: n(m.step) })}</dd><dt>${t('height')}</dt><dd>${n(m.count * st.thick / 10)} cm</dd>${ok ? `<dt>${t('boards')}</dt><dd><b>${N.sheets.length}</b></dd>` : ''}`;
+    $('#mf').innerHTML = `<dt>${t('msize')}</dt><dd>${n(m.W / 10)} × ${n(m.H / 10)} cm</dd><dt>${t('layer')}</dt><dd>${t('meach', { n: m.count, s: n(m.step) })}</dd><dt>${t('height')}</dt><dd>${n(m.count * st.thick / 10)} cm</dd>${ok ? `<dt>${t('boards')}</dt><dd><b>${N.sheets.length}</b></dd>` : ''}`;
     $('#mp').hidden = !ok; $('#mp').innerHTML = ok ? laserSVG(N, true) : ''; panel.dataset.ready = '1';
   };
   panel.onchange = e => { if (e.target.id === 'ms') st.scale = +e.target.value; if (e.target.id === 'mt') st.thick = +e.target.value; if (e.target.id === 'mb') st.sheet = e.target.value; clearTimeout(timer); timer = setTimeout(run, 20); };

@@ -67,7 +67,7 @@
     </section>
     <ol class="steps">
       <li><b class="no" aria-hidden="true">01</b><h3>Karte öffnen</h3><p>Gib einen Ort ein oder verschiebe die Karte. Wechsle zwischen Linienkarte und Satellit.</p></li>
-      <li><b class="no" aria-hidden="true">02</b><h3>Gebiet einrahmen</h3><p>Der Rahmen bleibt stehen. Verschiebe die Karte, bis dein Grundstück darin liegt.</p></li>
+      <li><b class="no" aria-hidden="true">02</b><h3>Gebiet einrahmen</h3><p>Der Rahmen bleibt stehen. Verschiebe die Karte und ziehe Ecken oder Kanten, bis der Rahmen zu deinem Grundstück passt.</p></li>
       <li><b class="no" aria-hidden="true">03</b><h3>Höhenlinien erstellen</h3><p>Lass die Äquidistanz auf Auto oder wähle 5 bis 100 m. Die Linien erscheinen an ihrem Platz.</p></li>
       <li><b class="no" aria-hidden="true">04</b><h3>Herunterladen</h3><p>Deine Datei kommt in Metern und mit Koordinaten. Fang direkt an zu zeichnen.</p></li>
     </ol>
@@ -113,7 +113,7 @@
 
 <div id="app" hidden>
   <div id="map"></div>
-  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span id="frame-size"></span></div>
+  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b data-h="n"></b><b data-h="s"></b><b data-h="w"></b><b data-h="e"></b><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b><span id="frame-size"></span></div>
   <button id="back" class="btn btn-s"><span class="arrow" aria-hidden="true">←</span> <span>Zurück</span></button>
   <form id="search" role="search"><input type="search" placeholder="Suche: Stadt, Ortsteil, Berg" aria-label="Ort suchen" autocomplete="off" enterkeyhint="search"><button aria-label="Suchen"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg></button><ul id="results" hidden></ul></form>
   <div id="base" class="seg" role="group" aria-label="Kartentyp"><button data-base="line" aria-pressed="true">Linien</button><button data-base="sat" aria-pressed="false">Satellit</button></div>
