@@ -21,7 +21,7 @@ let tool = null; // {close()}: açık ek aracın temizliği
 
 export function open() {
   if (map) { map.resize(); putLink(); return; }
-  if (!$('link[data-ml]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'vendor/maplibre-gl.css'; l.dataset.ml = ''; document.head.prepend(l); }
+  if (!$('link[data-ml]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../vendor/maplibre-gl.css', import.meta.url); l.dataset.ml = ''; document.head.prepend(l); }
   const at = load('tp-konum', { center: [29.0567, 41.0853], zoom: 13.2 });
   map = new maplibregl.Map({ container: 'map', style: mapStyle, ...at, minZoom: 3, maxZoom: 19, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, locale: { 'AttributionControl.ToggleAttribution': t('attr'), 'Map.Title': t('map') } });
   styled = new Promise(r => map.once('style.load', r));
@@ -98,7 +98,7 @@ $('#search').onsubmit = async e => {
   } catch { results.innerHTML = `<p>${t('searchfail')}</p>`; }
 };
 $('#search input').oninput = e => { if (!e.target.value) results.hidden = true; };
-$('#map').addEventListener('pointerdown', () => results.hidden = true);
+addEventListener('pointerdown', e => { if (!e.target.closest('#search')) results.hidden = true; }, true);
 $('#search').addEventListener('keydown', e => { if (e.key === 'Escape') results.hidden = true; });
 
 // ---- harita katmanları ----

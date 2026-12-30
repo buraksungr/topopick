@@ -12,7 +12,7 @@ export async function open3D(S) {
   S.model ||= { buildings: S.osm ? [...S.osm.buildings] : [], trees: seedTrees(S) }; const undo = [];
   host.innerHTML = `<div class="top"><button class="btn" id="b3"><span class="arrow" aria-hidden="true">←</span> ${t('map')}</button><div class="seg" role="group" aria-label="${t('look')}"><button data-mode="gercekci">${t('m_real')}</button><button data-mode="renkli">${t('m_soft')}</button><button data-mode="beyaz">${t('m_white')}</button></div></div>
   <details class="ref" ${innerWidth > 900 && innerHeight > 500 ? 'open' : ''}><summary>${t('satref')}</summary><canvas width="336" height="336"></canvas><p>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</p></details>
-  <div class="shot" aria-hidden="true"><span>${t('shot')}</span></div><div class="tip" hidden></div>
+  <div class="shot" aria-hidden="true"><span>${t('shot')}</span></div><div class="tip" hidden></div><div class="rub" hidden></div>
   <aside class="p3">
     <div class="p-title">${t('model3d')}</div>
     <fieldset><legend>${t('rsize')}</legend><div class="rs"><select id="rs" aria-label="${t('rsize')}"><option value="3840,2160">3840 × 2160</option><option value="3200,3200">3200 × 3200</option><option value="2400,3200">2400 × 3200</option><option value="6000,3375">6000 × 3375</option></select><button class="plain" id="dae">SketchUp .dae</button></div></fieldset>
@@ -22,10 +22,11 @@ export async function open3D(S) {
     <details open><summary>${t('light')}</summary><div>
       ${[['sun', t('sun'), 0, 359, 1], ['alt', t('alt'), 8, 85, 1], ['shadow', t('shadow'), 0, 100, 1], ['ex', t('vex'), 1, 4, .1], ['az', t('rot'), 0, 359, 1], ['tilt', t('tilt'), 3, 89, 1]].map(([k, n, a, b, s]) => `<label class="row sl"><span>${n}</span><input type="range" data-r="${k}" min="${a}" max="${b}" step="${s}"><output></output></label>`).join('')}</div></details>
     <details><summary>${t('edit')}</summary><div>
-      <div class="two"><button class="plain" data-tool="sec">${t('t_sec')}</button><button class="plain" data-tool="bina">${t('t_bina')}</button><button class="plain" data-tool="agac">${t('t_agac')}</button><button class="plain" data-tool="silgi">${t('t_silgi')}</button></div>
-      <label class="row" id="katrow"><span>${t('floors')}</span><input type="number" id="kat" min="1" max="120" value="4" style="width:84px"></label>
+      <div class="two"><button class="plain" data-tool="sec">${t('t_sec')}</button><button class="plain" data-tool="kutu">${t('t_kutu')}</button><button class="plain" data-tool="bina">${t('t_bina')}</button><button class="plain" data-tool="agac">${t('t_agac')}</button><button class="plain" data-tool="silgi">${t('t_silgi')}</button><button class="plain" id="undo" disabled>${t('undo')}</button></div>
+      <p id="cnt" role="status">${t('nsel', { n: 0 })}</p>
+      <label class="row" id="katrow"><span>${t('floors')}</span><input type="number" id="kat" min="1" max="120" value="4" placeholder="–" style="width:84px"></label>
+      <div class="two"><button class="plain" id="del" disabled>${t('del')}</button><button class="plain" id="clr" disabled>${t('clearsel')}</button></div>
       <label class="row sl"><span>${t('brush')}</span><input type="range" id="brush" min="1" max="10" step="1" value="4"><output></output></label>
-      <div class="two"><button class="plain" id="del" disabled>${t('del')}</button><button class="plain" id="undo" disabled>${t('undo')}</button></div>
       <p class="note">${t('editnote', { n: FLOOR })}</p></div></details>
     <details><summary>${t('layers')}</summary><div id="lays"></div></details>
     <p class="note">${t('rnote')}</p>
@@ -51,17 +52,23 @@ export async function open3D(S) {
   $('#egri').onchange = e => { M.colors.egri.visible = e.target.checked; save(); lays(); M.vis(); M.touch(); }; $('#taban').onchange = e => { set.taban = e.target.checked; save(); M.vis(); M.touch(); };
 
   // --- düzenleme
-  let tool = null, draft = [], paint = false, last = null; const cv = M.r.domElement, tip = $('.tip'), D = S.model;
+  let tool = null, draft = [], paint = false, last = null, box = null; const cv = M.r.domElement, tip = $('.tip'), rub = $('.rub'), D = S.model;
   const snap = () => { undo.push({ buildings: D.buildings, trees: D.trees }); if (undo.length > 60) undo.shift(); $('#undo').disabled = false; };
   const radius = () => S.area.size * $('#brush').value / 200, bl = () => $('#brush').parentElement.querySelector('output').textContent = Math.round(radius()) + ' m'; $('#brush').oninput = bl; bl();
-    const pickTool = n => { tool = tool === n ? null : n; draft = []; M.setDraft([]); if (tool !== 'sec') choose(null); $$('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool)); tip.hidden = !tool; tip.textContent = tool ? t('i_' + tool) : ''; cv.style.cursor = tool ? 'crosshair' : ''; const nav = !tool || tool === 'sec'; M.ctl.mouseButtons.LEFT = nav ? 0 : -1; M.ctl.touches.ONE = nav ? 0 : -1; };
+    const pickTool = n => { tool = tool === n ? null : n; draft = []; M.setDraft([]); choose(tool === 'bina' || tool === 'agac' || tool === 'silgi' ? [] : M.sel); $$('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool)); tip.hidden = !tool; if (tool) hint(); cv.style.cursor = tool ? 'crosshair' : ''; const nav = !tool || tool === 'sec'; M.ctl.mouseButtons.LEFT = nav ? 0 : -1; M.ctl.touches.ONE = nav ? 0 : -1; };
   $$('[data-tool]').forEach(b => b.onclick = () => pickTool(b.dataset.tool));
-  function choose(o) { M.select(o); $('#del').disabled = !o; if (o?.rings) $('#kat').value = Math.max(1, Math.round((o.h - (o.base || 0)) / FLOOR)); }
+  const hint = () => tip.textContent = (M.sel.size ? t('nsel', { n: num(M.sel.size) }) + '. ' : '') + t('i_' + tool);
+  const floors = o => Math.max(1, Math.round((o.h - (o.base || 0)) / FLOOR));
+  function choose(list) {
+    M.select(list); const n = M.sel.size, F = new Set([...M.sel].filter(o => o.rings).map(floors)), kat = $('#kat'); $('#del').disabled = $('#clr').disabled = !n; $('#cnt').textContent = t('nsel', { n: num(n) }); if (tool) hint();
+    if (F.size) kat.value = F.size === 1 ? [...F][0] : ''; else kat.value ||= 4; // farklı katlar seçiliyse boş kalır, yazılan sayı hepsine uygulanır
+  }
+  const toggle = o => { if (!o) return; const s = new Set(M.sel); if (!s.delete(o)) s.add(o); choose(s); };
   const changed = (b, tr) => { if (b) M.buildings(); if (tr) M.trees(); };
-  const remove = () => { const o = M.selected; if (!o) return; snap(); if (o.rings) D.buildings = D.buildings.filter(b => b !== o); else D.trees = D.trees.filter(t => t !== o); choose(null); changed(!!o.rings, !o.rings); }; $('#del').onclick = remove;
-  const back = () => { const u = undo.pop(); if (!u) return; const b = u.buildings !== D.buildings, t = u.trees !== D.trees; Object.assign(D, u); choose(null); changed(b, t); $('#undo').disabled = !undo.length; }; $('#undo').onclick = back;
-  $('#kat').onchange = e => { const v = Math.max(1, Math.min(120, Math.round(+e.target.value) || 1)); e.target.value = v; const o = M.selected; if (!o?.rings) return; snap(); const n = { ...o, h: v * FLOOR + (o.base || 0) }; D.buildings = D.buildings.map(b => b === o ? n : b); M.selected = n; M.buildings(); };
-  const finish = () => { const r = cleanRing(draft, S.area.half), fl = Math.max(1, Math.min(120, Math.round(+$('#kat').value) || 1)); draft = []; M.setDraft([]); if (!r) return toast(t('smallb')); snap(); const b = { rings: [r], h: fl * FLOOR, base: 0 }; D.buildings = [...D.buildings, b]; M.buildings(); M.select(b); $('#del').disabled = false; tip.textContent = t('added', { n: fl }); };
+  const remove = () => { const s = M.sel; if (!s.size) return; snap(); const b = D.buildings.filter(o => !s.has(o)), tr = D.trees.filter(o => !s.has(o)), cb = b.length < D.buildings.length, ct = tr.length < D.trees.length; if (cb) D.buildings = b; if (ct) D.trees = tr; choose([]); changed(cb, ct); }; $('#del').onclick = remove; $('#clr').onclick = () => choose([]);
+  const back = () => { const u = undo.pop(); if (!u) return; const b = u.buildings !== D.buildings, t = u.trees !== D.trees; Object.assign(D, u); choose([]); changed(b, t); $('#undo').disabled = !undo.length; }; $('#undo').onclick = back;
+  $('#kat').onchange = e => { const v = Math.max(1, Math.min(120, Math.round(+e.target.value) || 1)); e.target.value = v; const s = M.sel, next = new Set(s); if (!D.buildings.some(b => s.has(b))) return; snap(); D.buildings = D.buildings.map(b => { if (!s.has(b)) return b; const n = { ...b, h: v * FLOOR + (b.base || 0) }; next.delete(b); next.add(n); return n; }); M.sel = next; M.buildings(); };
+  const finish = () => { const r = cleanRing(draft, S.area.half), fl = Math.max(1, Math.min(120, Math.round(+$('#kat').value) || 1)); draft = []; M.setDraft([]); if (!r) return toast(t('smallb')); snap(); const b = { rings: [r], h: fl * FLOOR, base: 0 }; D.buildings = [...D.buildings, b]; M.buildings(); choose([b]); tip.textContent = t('added', { n: fl }); };
   const brush = p => {
     if (!p) return; const R = radius(); if (last && Math.hypot(p[0] - last[0], p[1] - last[1]) < R * .35) return; last = p;
     if (tool === 'silgi') { const k = D.trees.filter(t => Math.hypot(t.x - p[0], t.y - p[1]) > R); if (k.length !== D.trees.length) { D.trees = k; M.trees(); } return; }
@@ -69,12 +76,13 @@ export async function open3D(S) {
     if (add.length) { D.trees = [...D.trees, ...add]; M.trees(); }
   };
   let down = null;
-  cv.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button) return; down = [e.clientX, e.clientY]; if (tool === 'agac' || tool === 'silgi') { snap(); paint = true; last = null; M.hold = true; try { cv.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ } brush(M.ground(e)); } });
-  cv.addEventListener('pointermove', e => { if (paint) brush(M.ground(e)); else if (tool === 'bina' && draft.length) { const p = M.ground(e); if (p) M.setDraft([...draft, p]); } });
+  cv.addEventListener('pointerdown', e => { if (!e.isPrimary) { box = down = null; rub.hidden = true; } /* ikinci parmak: kutu değil, yakınlaştırma */ if (!e.isPrimary || e.button) return; down = [e.clientX, e.clientY]; if (tool === 'kutu') { box = down; try { cv.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ } } if (tool === 'agac' || tool === 'silgi') { snap(); paint = true; last = null; M.hold = true; try { cv.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ } brush(M.ground(e)); } });
+  cv.addEventListener('pointermove', e => { if (paint) brush(M.ground(e)); else if (box && e.isPrimary) { const [x, y] = box, far = Math.hypot(e.clientX - x, e.clientY - y) > 6, o = host.getBoundingClientRect(); rub.hidden = !far; Object.assign(rub.style, { left: Math.min(x, e.clientX) - o.left + 'px', top: Math.min(y, e.clientY) - o.top + 'px', width: Math.abs(e.clientX - x) + 'px', height: Math.abs(e.clientY - y) + 'px' }); } else if (tool === 'bina' && draft.length) { const p = M.ground(e); if (p) M.setDraft([...draft, p]); } });
   const up = e => {
+    if (box && e.isPrimary) { const a = box, drag = !rub.hidden; box = null; rub.hidden = true; if (drag) { down = null; if (e.type === 'pointerup') choose([...M.sel, ...M.inBox(a, [e.clientX, e.clientY])]); return; } }
     if (paint) { paint = false; M.hold = false; M.touch(); const u = undo.at(-1); if (u && u.trees === D.trees) { undo.pop(); $('#undo').disabled = !undo.length; } return; }
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) { down = null; return; } down = null; if (e.type !== 'pointerup') return;
-    if (tool === 'sec') choose(M.pick(e)); else if (tool === 'bina') { const p = M.ground(e); if (!p) return; const tol = M.cam.position.distanceTo(M.ctl.target) * .012; if (draft.length > 2 && Math.hypot(p[0] - draft[0][0], p[1] - draft[0][1]) < tol) return finish(); if (!draft.length) M.select(null); draft.push(p); M.setDraft(draft); }
+    if (tool === 'sec' || tool === 'kutu') toggle(M.pick(e)); else if (tool === 'bina') { const p = M.ground(e); if (!p) return; const tol = M.cam.position.distanceTo(M.ctl.target) * .012; if (draft.length > 2 && Math.hypot(p[0] - draft[0][0], p[1] - draft[0][1]) < tol) return finish(); if (!draft.length) choose([]); draft.push(p); M.setDraft(draft); }
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   const key = e => { if (e.target.matches('input,select')) return; if (e.key === 'Escape') { if (draft.length) { draft = []; M.setDraft([]); } else if (tool) pickTool(tool); } if (e.key === 'Enter' && draft.length > 2) finish(); if (e.key === 'Delete' || e.key === 'Backspace') remove(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); back(); } }; addEventListener('keydown', key);

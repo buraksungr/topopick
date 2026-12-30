@@ -47,7 +47,7 @@ const ACES = `uniform float k;vec3 aces(vec3 c){const mat3 A=mat3(vec3(.59719,.0
 export class Model3D {
   constructor(host, S, set) {
     this.S = S; this.set = set; this.host = host; this.W = 1; this.H = 1; this.pad = [0, 0]; this.asp = 16 / 9; this.shadowStale = this.topStale = true;
-    const { area, dem } = S; this.size = area.size; this.selected = null;
+    const { area, dem } = S; this.size = area.size; this.sel = new Set(); // seçili binalar ve ağaçlar
     const r = this.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     r.domElement.className = 'gl'; host.prepend(r.domElement); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
     this.mobile = matchMedia('(pointer:coarse)').matches;
@@ -67,6 +67,7 @@ export class Model3D {
     const mat = o => new THREE.MeshLambertMaterial(o), mesh = (g, m, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; o.frustumCulled = false; sc.add(o); return o; };
     this.terrain = mesh(geo, mat({ map: this.tex, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
     this.skirt = mesh(new THREE.BufferGeometry(), mat({}));
+    this.lid = mesh(new THREE.PlaneGeometry(this.size, this.size), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide })); // maketin içinde görünmez kapak: gölge payı yüzünden taban kenarında açık çizgi kalmasın
     this.plane = mesh(new THREE.PlaneGeometry(this.size * 12, this.size * 12), mat({}), false);
     this.bMesh = mesh(new THREE.BufferGeometry(), mat({})); this.bSel = mesh(new THREE.BufferGeometry(), mat({ color: SEL, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     this.crownG = new THREE.IcosahedronGeometry(1, 2).scale(1, 1, 1.12).translate(0, 0, 1.75); this.trunkG = new THREE.CylinderGeometry(.11, .14, 1.2, 6).rotateX(Math.PI / 2).translate(0, 0, .5);
@@ -78,8 +79,9 @@ export class Model3D {
 
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
     const v = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
-    this.addM = new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: 'uniform sampler2D t;uniform float a;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,a);}', uniforms: { t: { value: null }, a: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false });
-    this.outM = new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: ACES + 'uniform sampler2D t;varying vec2 u;void main(){vec3 c=texture2D(t,u).rgb;c=k>0.?aces(c):clamp(c,0.,1.);gl_FragColor=vec4(mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)),1.);}', uniforms: { t: { value: null }, k: { value: 0 } }, depthTest: false, depthWrite: false });
+    this.addM = new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: 'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=texture2D(t,u);}', uniforms: { t: { value: null } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor }); // blendAlpha: örneğin ortalamadaki payı, saydamlık kanalı da ortalanır
+    this.outM = new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: ACES + 'uniform sampler2D t;uniform float al;varying vec2 u;void main(){vec4 s=texture2D(t,u);float o=al>0.?clamp(s.a,0.,1.):1.;vec3 c=al>0.?s.rgb/max(s.a,1e-4):s.rgb;c=k>0.?aces(c):clamp(c,0.,1.);gl_FragColor=vec4(mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)),o);}', uniforms: { t: { value: null }, k: { value: 0 }, al: { value: 0 } }, depthTest: false, depthWrite: false });
+    this.castM = new THREE.ShadowMaterial({ transparent: false, blending: THREE.NoBlending, fog: false }); // render'da zeminin yerine geçer: yalnızca gölgeyi saydamlık olarak yazar
     this.ctl = new OrbitControls(this.cam, r.domElement); Object.assign(this.ctl, { enableDamping: false, maxPolarAngle: 88 * RAD, minDistance: this.size * .25, maxDistance: this.size * 14, zoomToCursor: false });
     this.ctl.addEventListener('change', () => { this.touch(true); this.onview?.(); }); this.ctl.addEventListener('start', () => { this.vname = null; });
     this.flat = { terrain: this.terrain.material, bMesh: this.bMesh.material, skirt: this.skirt.material, plane: this.plane.material };
@@ -130,7 +132,7 @@ export class Model3D {
     const v = [], H = dem.half, at = (i, j) => [i * dem.step - H, j * dem.step - H, (dem.h[j * n + i] - dem.min) * ex];
     for (let i = 0; i < n - 1; i++) for (const [a, b] of [[at(i, 0), at(i + 1, 0)], [at(i + 1, n - 1), at(i, n - 1)], [at(0, i + 1), at(0, i)], [at(n - 1, i), at(n - 1, i + 1)]]) v.push(...a, a[0], a[1], base, b[0], b[1], base, ...a, b[0], b[1], base, ...b);
     this.skirt.geometry.dispose(); this.skirt.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); this.skirt.geometry.computeVertexNormals();
-    this.plane.position.z = base; const up = this.size * .0007;
+    this.plane.position.z = base; this.lid.position.z = base * .35; const up = this.size * .0007;
     for (const ix of [0, 1]) { const s = []; for (const c of contours) if (c.index === !!ix) { const z = (c.z - dem.min) * ex + up, P = c.pts, m = c.closed ? P.length : P.length - 1; for (let i = 0; i < m; i++) { const a = P[i], b = P[(i + 1) % P.length]; s.push(a[0], a[1], z, b[0], b[1], z); } } this.lines[ix].geometry.dispose(); this.lines[ix].geometry = new LineSegmentsGeometry(); this.lines[ix].hasData = s.length > 0; if (s.length) this.lines[ix].geometry.setPositions(s); }
     const mid = (dem.max - dem.min) * ex * .35; this.ctl.target.z = mid; this.ctl.update(); if (this.real) this.R.roads(); this.buildings(); this.trees(); this.light(); this.style(); if (this.vname && this.W > 1) this.view(this.vname);
   }
@@ -152,11 +154,11 @@ export class Model3D {
     T.forEach((t, i) => { m.makeScale(t.s, t.s, t.s).setPosition(t.x, t.y, this.z(t.x, t.y)); this.crown.setMatrixAt(i, m); this.trunk.setMatrixAt(i, m); });
     this.treeColors(); this.vis(); this.touch();
   }
-  treeColors() { if (this.real) return this.R.colorTrees(); const c = new THREE.Color(), s = new THREE.Color(SEL); this.S.model.trees.forEach((t, i) => this.crown.setColorAt(i, t === this.selected ? s : c.set(this.colors.agac.color).multiplyScalar(.94 + (i * 37 % 13) / 100))); if (this.crown.instanceColor) this.crown.instanceColor.needsUpdate = true; }
-  mark() { const b = this.S.model.buildings.includes(this.selected) ? [this.selected] : []; this.bSel.geometry.dispose(); this.bSel.geometry = this.geom(b); this.bSel.visible = b.length > 0; }
-  select(o) { this.selected = o; this.mark(); this.treeColors(); this.touch(); }
+  treeColors() { if (this.real) return this.R.colorTrees(); const c = new THREE.Color(), s = new THREE.Color(SEL); this.S.model.trees.forEach((t, i) => this.crown.setColorAt(i, this.sel.has(t) ? s : c.set(this.colors.agac.color).multiplyScalar(.94 + (i * 37 % 13) / 100))); if (this.crown.instanceColor) this.crown.instanceColor.needsUpdate = true; }
+  mark() { const b = [...this.sel].filter(o => o.rings); this.bSel.geometry.dispose(); this.bSel.geometry = this.geom(b); this.bSel.visible = b.length > 0; }
+  select(list) { this.sel = new Set(list); this.mark(); this.treeColors(); this.touch(); }
 
-  vis() { const C = this.colors, on = l => l.visible && l.opacity > 0; if (this.crown) this.crown.visible = this.trunk.visible = on(C.agac) && this.crown.count > 0; this.bMesh.visible = on(C.bina) && this.S.model.buildings.length > 0; this.skirt.visible = on(C.zemin) && this.set.taban; if (this.real) { this.R.road.visible = on(C.yol); for (const t of this.R.meshes) t.I.visible = on(C.agac); this.terrain.visible = on(C.zemin); } else this.terrain.visible = true; this.lines.forEach(l => l.visible = on(C.egri) && l.hasData); }
+  vis() { const C = this.colors, on = l => l.visible && l.opacity > 0; if (this.crown) this.crown.visible = this.trunk.visible = on(C.agac) && this.crown.count > 0; this.bMesh.visible = on(C.bina) && this.S.model.buildings.length > 0; this.skirt.visible = this.lid.visible = on(C.zemin) && this.set.taban; if (this.real) { this.R.road.visible = on(C.yol); for (const t of this.R.meshes) t.I.visible = on(C.agac); this.terrain.visible = on(C.zemin); } else this.terrain.visible = true; this.lines.forEach(l => l.visible = on(C.egri) && l.hasData); }
   style() {
     const C = this.colors, op = (m, l) => { m.opacity = l.opacity; const t = l.opacity < 1; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } };
     if (this.real) {
@@ -169,7 +171,7 @@ export class Model3D {
     if (this.crown) this.treeColors(); this.paintGround(); this.vis(); this.touch();
   }
   dir(az, alt) { return new THREE.Vector3(Math.sin(az * RAD) * Math.cos(alt * RAD), Math.cos(az * RAD) * Math.cos(alt * RAD), Math.sin(alt * RAD)); }
-  aim(v) { const c = this.ctl.target.z * .5; this.sun.target.position.set(0, 0, c); this.sun.target.updateMatrixWorld(); this.sun.position.copy(v).multiplyScalar(this.size * 2).add(this.sun.target.position); }
+  aim(v) { this.sunZ = v.z; const c = this.ctl.target.z * .5; this.sun.target.position.set(0, 0, c); this.sun.target.updateMatrixWorld(); this.sun.position.copy(v).multiplyScalar(this.size * 2).add(this.sun.target.position); }
   light() {
     if (this.real) { this.R.light(this.set); this.sun.shadow.intensity = this.set.shadow / 100; this.light0(); return this.touch(); }
     const s = Math.sin(this.set.alt * RAD); this.sunI = Math.PI * (this.set.mode === 'beyaz' ? W_SUN : SUN) / Math.max(.34, s); this.E = this.sunI / Math.PI * s + this.skyK;
@@ -226,8 +228,10 @@ export class Model3D {
     this.accumulate(T, i, view, hal);
   }
   accumulate(T, i, view, hal) {
+    // gölge, zemine düşen toplam ışığın bu örnekte kesilen payıdır; .6: yarı saydam ve yumuşak kalsın
+    this.castM.opacity = .6 * this.sun.intensity * this.sunZ / (this.real ? this.R.sky + this.R.sunI * Math.sin(this.set.alt * RAD) : Math.PI * this.E);
     const [fw, fh, x, y, w, h] = view; this.cam.setViewOffset(fw, fh, x + (hal(i + 1, 5) - .5) * w / T.w, y + (hal(i + 1, 7) - .5) * h / T.h, w, h);
-    this.r.setRenderTarget(T.a); this.r.render(this.scene, this.cam); this.addM.uniforms.t.value = T.a.texture; this.addM.uniforms.a.value = 1 / (i + 1); this.pass(this.addM, T.b);
+    this.r.setRenderTarget(T.a); this.r.render(this.scene, this.cam); this.addM.uniforms.t.value = T.a.texture; this.addM.blendAlpha = 1 / (i + 1); this.pass(this.addM, T.b);
   }
   frame() {
     const max = this.mobile ? 36 : 72; if (!this.dirty && this.n >= max) return;
@@ -245,13 +249,13 @@ export class Model3D {
 
   lineRes(w, h, k) { const f = this.set.mode === 'beyaz' ? .6 : 1; for (const [m, b] of [[this.lineM, 1.1 * f], [this.lineM2, 2 * f], [this.draft.material, 3]]) { m.resolution.set(w, h); m.linewidth = b * k; } }
 
-  /** Yüksek çözünürlüklü PNG. onp(0..1) ilerleme */
+  /** Yüksek çözünürlüklü, arka planı şeffaf PNG: yalnızca maket ve gölgesi. onp(0..1) ilerleme */
   async png(w, h, onp) {
     const lim = Math.min(this.r.capabilities.maxTextureSize, this.r.getContext().getParameter(this.r.getContext().MAX_RENDERBUFFER_SIZE)); if (Math.max(w, h) > lim) { const k = lim / Math.max(w, h); w = Math.floor(w * k); h = Math.floor(h * k); }
-    cancelAnimationFrame(this.raf); const T = this.targets(w, h), fov = this.cam.fov, asp = this.cam.aspect, ae = w / h, N = this.real ? (this.mobile ? 48 : 72) : 96, q0 = this.q, sel = this.selected, dr = this.draft.visible;
+    cancelAnimationFrame(this.raf); const T = this.targets(w, h), fov = this.cam.fov, asp = this.cam.aspect, ae = w / h, N = this.real ? (this.mobile ? 48 : 72) : 96, q0 = this.q, sel = this.sel, dr = this.draft.visible, sc = this.scene, bg = sc.background, floor = this.plane.material, sky = this.R?.dome.visible;
     let out;
     try {
-      if (sel) this.select(null); this.draft.visible = false; 
+      if (sel.size) this.select([]); this.draft.visible = false; sc.background = null; this.plane.material = this.castM; if (sky) this.R.dome.visible = false; this.r.setClearAlpha(0); this.outM.uniforms.al.value = 1;
       const tan = Math.tan(fov / 2 * RAD) * this.frameBox().h / this.H; this.cam.fov = 2 * Math.atan(tan) / RAD; this.cam.aspect = ae;
       if (this.real) { this.q = 2; this.outH = h; this.cam.clearViewOffset(); this.cam.updateMatrixWorld(); this.trees(); }
       this.lineRes(w, h, Math.max(w, h) / 1900);
@@ -260,7 +264,7 @@ export class Model3D {
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), rows = 256, buf = new Uint8ClampedArray(w * rows * 4);
       for (let y = 0; y < h; y += rows) { const q = Math.min(rows, h - y); this.r.readRenderTargetPixels(F, 0, y, w, q, new Uint8Array(buf.buffer)); const im = g.createImageData(w, q); for (let j = 0; j < q; j++) im.data.set(buf.subarray(j * w * 4, (j + 1) * w * 4), (q - 1 - j) * w * 4); g.putImageData(im, 0, h - y - q); }
       F.dispose(); out = await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(Error(t('pngfail'))), 'image/png'));
-    } finally { T.dispose(); this.cam.fov = fov; this.cam.aspect = asp; this.draft.visible = dr; this.light0(); if (!this.dead) { if (this.real) { this.q = q0; this.trees(); } if (sel) this.select(sel); this.resize(); this.loop(); } }
+    } finally { T.dispose(); sc.background = bg; this.plane.material = floor; if (sky) this.R.dome.visible = true; this.r.setClearAlpha(1); this.outM.uniforms.al.value = 0; this.cam.fov = fov; this.cam.aspect = asp; this.draft.visible = dr; this.light0(); if (!this.dead) { if (this.real) { this.q = q0; this.trees(); } if (sel.size) this.select(sel); this.resize(); this.loop(); } }
     return out;
   }
 
@@ -279,8 +283,18 @@ export class Model3D {
     const c = this.ray(e), h = []; if (this.bMesh.visible) h.push(...c.intersectObject(this.bMesh)); if (this.real) { for (const { I, l } of this.R.meshes) if (I.visible) { I.computeBoundingSphere(); for (const q of c.intersectObject(I)) h.push({ distance: q.distance, tree: this.S.model.trees[l[q.instanceId].ti] }); } } else if (this.crown.visible) { this.crown.computeBoundingSphere(); h.push(...c.intersectObject(this.crown)); } h.sort((a, b) => a.distance - b.distance);
     if (!h[0]) return null; if (h[0].tree) return h[0].tree; return h[0].object === this.crown ? this.S.model.trees[h[0].instanceId] : this.S.model.buildings[this.owner[h[0].faceIndex]];
   }
+  /** Ekrandaki kutunun içinde görünen binalar. Tepe arkasında kalan bina alınmaz. a, b: istemci pikseli */
+  inBox(a, b) {
+    if (!this.bMesh.visible) return []; const r = this.r.domElement.getBoundingClientRect(), v = new THREE.Vector3(), eye = this.cam.position; this.cam.updateMatrixWorld();
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+    return this.S.model.buildings.filter(o => {
+      const q = o.rings[0]; let x = 0, y = 0; for (const p of q) { x += p[0] / q.length; y += p[1] / q.length; } const z = this.z(x, y) + o.h;
+      v.set(x, y, z).project(this.cam); const X = r.left + (v.x + 1) / 2 * r.width, Y = r.top + (1 - v.y) / 2 * r.height; if (v.z > 1 || X < x0 || X > x1 || Y < y0 || Y > y1) return false;
+      const H = this.size / 2, L = Math.hypot(eye.x - x, eye.y - y, eye.z - z); for (let i = 1, st = this.size / 200; i < 200; i++) { const t = i * st / L, X = x + (eye.x - x) * t, Y = y + (eye.y - y) * t; if (t > 1 || Math.abs(X) > H || Math.abs(Y) > H) break; if (this.z(X, Y) > z + (eye.z - z) * t) return false; } return true;
+    });
+  }
   setDraft(pts) { this.draft.visible = pts.length > 1; if (!this.draft.visible) return this.touch(true); const s = [], up = this.size * .002; for (let i = 0; i < pts.length - 1; i++) s.push(...pts[i], this.z(...pts[i]) + up, ...pts[i + 1], this.z(...pts[i + 1]) + up); this.draft.geometry.dispose(); this.draft.geometry = new LineSegmentsGeometry(); this.draft.geometry.setPositions(s); this.touch(true); }
-  dispose() { this.dead = true; cancelAnimationFrame(this.raf); this.ro.disconnect(); this.ctl.dispose(); this.free?.dispose(); this.R?.dispose(); this.scene.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); this.tex.dispose(); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
+  dispose() { this.dead = true; cancelAnimationFrame(this.raf); this.ro.disconnect(); this.ctl.dispose(); this.free?.dispose(); this.R?.dispose(); this.castM.dispose(); this.scene.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); this.tex.dispose(); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
 }
 export const cleanRing = (pts, H) => { const r = clipRing(pts, -H, -H, H, H); return r.length > 2 && Math.abs(ringArea(r)) > 4 ? r : null; };
 export { inRing };

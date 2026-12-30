@@ -190,7 +190,7 @@ export class Realistic {
     for (const key in by) { const l = by[key], k = l[0].sp, I = new THREE.InstancedMesh(this.geos[key], this.treeM, l.length); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; l.forEach((t, i) => { e.set((t.c - .5) * .12, (t.r - .5) * .12, t.r * 6.283); m.compose(p.set(t.x, t.y, M.z(t.x, t.y) - .15), o.setFromEuler(e), s.set(t.s * (.88 + t.c * .24), t.s * (.88 + t.r * .24), t.s * (.86 + t.c * .5)).multiplyScalar(TREE_K)); I.setMatrixAt(i, m); }); M.scene.add(I); this.meshes.push({ I, l, k }); }
     this.colorTrees();
   }
-  colorTrees() { const c = new THREE.Color(), sel = this.M.selected, T = this.M.S.model.trees, si = sel ? T.indexOf(sel) : -1, SEL = col('#E64A19').multiplyScalar(1.6); for (const { I, l, k } of this.meshes) { l.forEach((t, i) => I.setColorAt(i, t.ti === si ? SEL : c.copy(pick(TREEC[k], (t.r * 7.3 + t.c) % 1)).multiplyScalar(1.05 + t.c * .5))); I.instanceColor.needsUpdate = true; } }
+  colorTrees() { const c = new THREE.Color(), T = this.M.S.model.trees, sel = this.M.sel, SEL = col('#E64A19').multiplyScalar(1.6); for (const { I, l, k } of this.meshes) { l.forEach((t, i) => I.setColorAt(i, sel.has(T[t.ti]) ? SEL : c.copy(pick(TREEC[k], (t.r * 7.3 + t.c) % 1)).multiplyScalar(1.05 + t.c * .5))); I.instanceColor.needsUpdate = true; } }
   clearTrees() { for (const { I } of this.meshes) { this.M.scene.remove(I); I.dispose(); } this.meshes = []; }
 
   /** Katman renkleri varsayılana göre çarpan olarak uygulanır; varsayılan renkte doku kendi rengindedir. */

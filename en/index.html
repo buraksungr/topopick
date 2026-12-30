@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- seo -->
+<title>Download Topographic Maps: DWG, PDF, SketchUp | TopoPick</title>
+<meta name="description" content="Free contour map generator. Pick an area and download a topographic map as DWG, PDF or a SketchUp terrain model. No sign-up.">
+<link rel="canonical" href="https://buraksungr.github.io/topopick/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TopoPick">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://buraksungr.github.io/topopick/en/">
+<meta property="og:title" content="Download Topographic Maps: DWG, PDF, SketchUp | TopoPick">
+<meta property="og:description" content="Free contour map generator. Pick an area and download a topographic map as DWG, PDF or a SketchUp terrain model. No sign-up.">
+<meta property="og:image" content="https://buraksungr.github.io/topopick/assets/paylasim.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Download Topographic Maps: DWG, PDF, SketchUp | TopoPick">
+<meta name="twitter:description" content="Free contour map generator. Pick an area and download a topographic map as DWG, PDF or a SketchUp terrain model. No sign-up.">
+<meta name="twitter:image" content="https://buraksungr.github.io/topopick/assets/paylasim.jpg">
+<link rel="alternate" hreflang="tr" href="https://buraksungr.github.io/topopick/">
+<link rel="alternate" hreflang="en" href="https://buraksungr.github.io/topopick/en/">
+<link rel="alternate" hreflang="es" href="https://buraksungr.github.io/topopick/es/">
+<link rel="alternate" hreflang="de" href="https://buraksungr.github.io/topopick/de/">
+<link rel="alternate" hreflang="fr" href="https://buraksungr.github.io/topopick/fr/">
+<link rel="alternate" hreflang="it" href="https://buraksungr.github.io/topopick/it/">
+<link rel="alternate" hreflang="pt" href="https://buraksungr.github.io/topopick/pt/">
+<link rel="alternate" hreflang="x-default" href="https://buraksungr.github.io/topopick/en/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TopoPick","url":"https://buraksungr.github.io/topopick/en/","description":"Free contour map generator. Pick an area and download a topographic map as DWG, PDF or a SketchUp terrain model. No sign-up.","inLanguage":"en","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"JavaScript, WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://buraksungr.github.io/topopick/assets/paylasim.jpg"}</script>
+<!-- /seo -->
+<meta name="theme-color" content="#F7F5F0">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="../assets/icon-192.png">
+<link rel="preload" href="../assets/fonts/instrument-sans-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/style.css">
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/","pbf":"../vendor/mvt/pbf.js","@mapbox/vector-tile":"../vendor/mvt/vector-tile.js","@mapbox/point-geometry":"../vendor/mvt/point-geometry.js"}}</script>
+<script type="module" src="../js/app.js"></script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<label id="lang"><span aria-hidden="true">EN</span><select aria-label="Language"></select></label>
+
+<main id="site">
+  <section class="hero">
+    <h1><span lang="en">TOPOPICK</span> <small>Free topographic maps</small></h1>
+    <button class="btn btn-xl" data-open><span>Create your map</span> <span class="arrow" aria-hidden="true">→</span></button>
+    <div class="hero-low">
+      <p>Pick an area, download your contour map. Free, no sign-up.</p>
+      <ul class="feats" aria-label="What you can do">
+        <li><b>Take 3D renders</b><span>over 3000 px</span></li>
+        <li><b>Download DWG</b><span>AutoCAD</span></li>
+        <li><b>Download a SketchUp model</b><span>.dae</span></li>
+        <li><b>Ready-made PDF sheet</b></li>
+        <li><b>Laser-cut model file</b></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="frame">
+    <section class="statement">
+      <span class="tag">[ 01 / How it works ]</span>
+      <h2>Pick the area, get the map.</h2>
+    </section>
+    <ol class="steps">
+      <li><b class="no" aria-hidden="true">01</b><h3>Open the map</h3><p>Type a place name or move the map. Switch between line map and satellite.</p></li>
+      <li><b class="no" aria-hidden="true">02</b><h3>Frame the area</h3><p>The frame stays still. Move the map under it until your site is inside.</p></li>
+      <li><b class="no" aria-hidden="true">03</b><h3>Create contours</h3><p>Leave the interval on auto or choose 5 to 100 m. The contours fall into place.</p></li>
+      <li><b class="no" aria-hidden="true">04</b><h3>Download</h3><p>Your file comes in metres with coordinates. Start drawing right away.</p></li>
+    </ol>
+
+    <div class="bar"><span class="tag">[ 02 / Download formats ]</span></div>
+    <ul class="formats">
+      <li><b>PDF</b><span>Scaled map and ready-made sheet</span></li>
+      <li><b>DWG</b><span>AutoCAD, separate layers</span></li>
+      <li><b>JPEG</b><span>For slides and reports</span></li>
+      <li><b>PNG</b><span>3D render over 3000 px</span></li>
+      <li><b>DAE</b><span>SketchUp, scaled in metres</span></li>
+      <li><b>DXF, SVG</b><span>Laser cutting and sections</span></li>
+    </ul>
+
+    <section class="three">
+      <div class="three-head">
+        <span class="tag">[ 03 / 3D and render ]</span>
+        <h2>Not a satellite photo. A model drawn from scratch.</h2>
+        <div class="three-side">
+          <p>Terrain, contours, trees, water, roads and buildings are built from map data. Turn the sun, change colours, add or delete buildings, take a render.</p>
+          <div class="seg" role="group" aria-label="Model style"><button data-shot="gercekci" aria-pressed="true">Realistic</button><button data-shot="renkli" aria-pressed="false">Soft colours</button><button data-shot="beyaz" aria-pressed="false">White model</button></div>
+        </div>
+      </div>
+      <figure><img data-shot-img="gercekci" src="../assets/render-gercekci.webp" width="2000" height="1125" alt="Realistic 3D terrain render made with TopoPick"><img data-shot-img="renkli" src="../assets/render-renkli.webp" width="2000" height="1125" loading="lazy" alt="The same terrain in soft colours" hidden><img data-shot-img="beyaz" src="../assets/render-beyaz.webp" width="2000" height="1125" loading="lazy" alt="The same terrain as a white model" hidden></figure>
+    </section>
+
+    <section class="maket">
+      <div class="c1"><span class="tag">[ 04 / Physical model ]</span></div>
+      <div class="c2"><img src="../assets/maket.svg" alt="Exploded drawing of model layers cut along contours" width="600" height="560" loading="lazy"></div>
+      <div class="c3"><h2>Cut the board, stack it up.</h2><p>Choose the scale and board thickness. Every layer is numbered and shows where the next one goes. Download DXF and SVG for laser cutting and see how many sheets you need.</p></div>
+    </section>
+
+    <section class="cta">
+      <h2>Your site is waiting. Create the map.</h2>
+      <button class="btn btn-dark" data-open><span>Create your map</span> <span class="arrow" aria-hidden="true">→</span></button>
+    </section>
+        <footer>
+      <p>Elevation data is accurate to about 30 m and does not replace an official survey. Use an approved survey for construction drawings.</p>
+      <p>Elevation: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen/AWS), SRTM and GMTED2010 (USGS), ETOPO1 (NOAA). Map: <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, data <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>. Satellite: <a href="https://cloudless.eox.at">EOxCloudless</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017). Search: <a href="https://photon.komoot.io">Photon</a>.</p>
+    </footer>
+  </div>
+</main>
+
+<div id="app" hidden>
+  <div id="map"></div>
+  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span id="frame-size"></span></div>
+  <button id="back" class="btn btn-s"><span class="arrow" aria-hidden="true">←</span> <span>Back</span></button>
+  <form id="search" role="search"><input type="search" placeholder="Search: city, district, mountain" aria-label="Search for a place" autocomplete="off" enterkeyhint="search"><button aria-label="Search"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg></button><ul id="results" hidden></ul></form>
+  <div id="base" class="seg" role="group" aria-label="Map type"><button data-base="line" aria-pressed="true">Lines</button><button data-base="sat" aria-pressed="false">Satellite</button></div>
+  <aside id="panel" aria-live="polite"></aside>
+</div>
+<div id="view3d" hidden></div>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

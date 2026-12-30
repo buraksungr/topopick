@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Haritadan DWG Nasıl Alınır? Ücretsiz Yöntem | TopoPick</title>
+<meta name="description" content="Haritadan alan seçip eş yükselti eğrilerini, binaları ve yolları ücretsiz DWG olarak indirme. Koordinat, ölçek ve AutoCAD ayarları adım adım.">
+<link rel="canonical" href="https://buraksungr.github.io/topopick/rehber/haritadan-dwg-nasil-alinir/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="TopoPick">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://buraksungr.github.io/topopick/rehber/haritadan-dwg-nasil-alinir/">
+<meta property="og:title" content="Haritadan DWG Nasıl Alınır? Ücretsiz Yöntem | TopoPick">
+<meta property="og:description" content="Haritadan alan seçip eş yükselti eğrilerini, binaları ve yolları ücretsiz DWG olarak indirme. Koordinat, ölçek ve AutoCAD ayarları adım adım.">
+<meta property="og:image" content="https://buraksungr.github.io/topopick/assets/paylasim.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Haritadan DWG Nasıl Alınır? Ücretsiz Yöntem | TopoPick">
+<meta name="twitter:description" content="Haritadan alan seçip eş yükselti eğrilerini, binaları ve yolları ücretsiz DWG olarak indirme. Koordinat, ölçek ve AutoCAD ayarları adım adım.">
+<meta name="twitter:image" content="https://buraksungr.github.io/topopick/assets/paylasim.jpg">
+<meta name="theme-color" content="#F7F5F0">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/icon-192.png">
+<link rel="stylesheet" href="../../css/style.css">
+<script type="module">import { startBackground } from '../../js/bg.js'; startBackground(document.querySelector('#bg'));</script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<header class="g-top"><a href="../../" lang="en">TOPOPICK</a><a class="btn" href="../../#harita">Haritayı aç <span class="arrow" aria-hidden="true">→</span></a></header>
+<main class="frame">
+  <article>
+    <header class="g-head"><span class="tag">[ Rehber ]</span><h1>Haritadan DWG nasıl alınır</h1><p>Çevrimiçi haritalar DWG vermez. Eş yükselti eğrilerini, binaları ve yolları ölçekli bir çizime çevirmek için haritanın görüntüsüne değil, arkasındaki veriye ihtiyacın var. Bu rehber en kısa yolu ve dosyayı açınca nelere bakacağını anlatır.</p></header>
+    <div class="prose">
+      <h2>Ekran görüntüsünü çizmek neden iyi bir yol değil</h2>
+      <p>Haritanın ekran görüntüsünü AutoCAD’e alıp üstünden geçmek hem uzun sürer hem ölçeği tutturmayı sana bırakır. Üstelik görüntüde kot bilgisi yoktur; eğrileri gözle tahmin etmen gerekir. DWG’yi yükseklik verisinden üretirsen her eğri kendi kotunda durur.</p>
+      <h2>TopoPick ile adım adım</h2>
+      <ol>
+        <li><a href="../../#harita">Haritayı aç</a>, yer adını yazıp Enter’a bas.</li>
+        <li>Alan boyutunu seç: 500 m, 1, 2 ya da 5 km. “Serbest” seçeneğinde 300 m ile 8 km arası bir kare belirlersin. Haritayı kaydırıp proje alanını çerçevenin ortasına getir; çevreyi de görebilmek için biraz pay bırak.</li>
+        <li>Eğri aralığını seç. Otomatik ayar, alandaki kot farkına göre karar verir. Küçük ve eğimli alanda 5 m, geniş ve dağlık alanda 25 ya da 50 m okunaklı kalır.</li>
+        <li>“Harita oluştur” düğmesine bas, ardından “İndir” ve “DWG” seç. Bina ve yol istemiyorsan kutusunun işaretini kaldır.</li>
+      </ol>
+      <p>Üyelik ve ücret yoktur. Dosya tarayıcında hazırlanır.</p>
+      <h2>Dosyanın içinde ne var</h2>
+      <ul>
+        <li><b>EGRI_ANA, EGRI_ARA:</b> ana ve ara eğriler. Her eğri kapalı ya da açık bir çoklu çizgidir ve kendi kotundadır.</li>
+        <li><b>EGRI_YAZI:</b> ana eğrilerin kot yazıları.</li>
+        <li><b>BINA, YOL, SU:</b> bina tabanları, yol eksenleri ve akarsu eksenleri.</li>
+        <li><b>SINIR:</b> seçtiğin alanın çerçevesi.</li>
+      </ul>
+      <p>Dosya AutoCAD 2000 biçimindedir, yani bu sürüm ve sonrası açar. Başka bir program DWG’yi açamazsa aynı ekrandaki DXF seçeneğini dene.</p>
+      <h2>AutoCAD’de açınca</h2>
+      <ul>
+        <li><b>Çizim görünmüyorsa</b> ZOOM yazıp Extents seç. Koordinatlar gerçek konumu gösterdiği için çizim sıfır noktasından yüzlerce kilometre uzaktadır.</li>
+        <li><b>Birim metredir.</b> Başka dosyaya eklerken UNITS komutunda ekleme birimini metre yap. Santimetre çalışıyorsan çizimi 100 ile ölçekle.</li>
+        <li><b>Ölçümler tutmuyorsa</b> eğrilerin kotlu olduğunu hatırla. Farklı kottaki iki nokta arasında DIST üç boyutlu uzaklığı da verir; planda X ve Y farkına bak.</li>
+        <li><b>Kotlara ihtiyacın yoksa</b> çalışmaya başlamadan önce bir kopyada FLATTEN kullan.</li>
+      </ul>
+      <h2>Koordinat sistemi: halihazırla üst üste oturmaz</h2>
+      <p>TopoPick, WGS84 datumunda ve 6 derecelik UTM diliminde koordinat verir. Türkiye’de halihazır ve kadastro çizimleri çoğunlukla ITRF96 ya da TUREF datumunda, 3 derecelik dilimlerle hazırlanır. Dilim farkı yüzünden iki dosya aynı yere düşmez. İkisini birleştirmen gerekiyorsa DXF’i QGIS gibi bir programda hedef koordinat sistemine dönüştür; kaydırıp döndürerek çakıştırmak yalnızca ön çalışma içindir.</p>
+      <h2>Ne kadar hassas</h2>
+      <p>Yükseklik verisi yaklaşık 30 m hassasiyetlidir. Vadi, sırt ve genel eğim okunur; istinat duvarı, dar şev ya da yol kotu okunmaz. Analiz, konsept ve öğrenci projesi için uygundur. Uygulama projesi, ruhsat ya da kazı hesabı için ilgili idareden onaylı halihazır harita almalısın.</p>
+      <h2>Daha fazla denetim istersen: QGIS</h2>
+      <p>QGIS ücretsizdir. İndirdiğin yükseklik modelini (örneğin SRTM) açıp <b>Raster › Çıkarma › Kontur</b> aracıyla eğri üretir, katmanı DXF olarak dışa aktarırsın. Kaynağı ve koordinat sistemini kendin seçersin; karşılığında veriyi bulmak, kırpmak ve binaları ayrıca eklemek sana kalır.</p>
+    </div>
+  </article>
+  <section class="cta"><h2>Alanını seç, dosyanı indir.</h2><a class="btn btn-dark" href="../../#harita">Topografyanı oluştur <span class="arrow" aria-hidden="true">→</span></a></section>
+  <nav class="guides" aria-labelledby="rehber"><span class="tag" id="rehber">[ Öbür rehberler ]</span><ul><li><a href="../topografya-maketi-nasil-yapilir/">Topografya maketi nasıl yapılır</a></li><li><a href="../sketchup-topografya-nasil-yapilir/">SketchUp’ta topografya nasıl yapılır</a></li></ul></nav>
+</main>
+</body>
+</html>

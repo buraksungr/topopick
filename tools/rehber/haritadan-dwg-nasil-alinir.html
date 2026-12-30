@@ -1,0 +1,32 @@
+<!-- giriş: Çevrimiçi haritalar DWG vermez. Eş yükselti eğrilerini, binaları ve yolları ölçekli bir çizime çevirmek için haritanın görüntüsüne değil, arkasındaki veriye ihtiyacın var. Bu rehber en kısa yolu ve dosyayı açınca nelere bakacağını anlatır. -->
+      <h2>Ekran görüntüsünü çizmek neden iyi bir yol değil</h2>
+      <p>Haritanın ekran görüntüsünü AutoCAD’e alıp üstünden geçmek hem uzun sürer hem ölçeği tutturmayı sana bırakır. Üstelik görüntüde kot bilgisi yoktur; eğrileri gözle tahmin etmen gerekir. DWG’yi yükseklik verisinden üretirsen her eğri kendi kotunda durur.</p>
+      <h2>TopoPick ile adım adım</h2>
+      <ol>
+        <li><a href="../../#harita">Haritayı aç</a>, yer adını yazıp Enter’a bas.</li>
+        <li>Alan boyutunu seç: 500 m, 1, 2 ya da 5 km. “Serbest” seçeneğinde 300 m ile 8 km arası bir kare belirlersin. Haritayı kaydırıp proje alanını çerçevenin ortasına getir; çevreyi de görebilmek için biraz pay bırak.</li>
+        <li>Eğri aralığını seç. Otomatik ayar, alandaki kot farkına göre karar verir. Küçük ve eğimli alanda 5 m, geniş ve dağlık alanda 25 ya da 50 m okunaklı kalır.</li>
+        <li>“Harita oluştur” düğmesine bas, ardından “İndir” ve “DWG” seç. Bina ve yol istemiyorsan kutusunun işaretini kaldır.</li>
+      </ol>
+      <p>Üyelik ve ücret yoktur. Dosya tarayıcında hazırlanır.</p>
+      <h2>Dosyanın içinde ne var</h2>
+      <ul>
+        <li><b>EGRI_ANA, EGRI_ARA:</b> ana ve ara eğriler. Her eğri kapalı ya da açık bir çoklu çizgidir ve kendi kotundadır.</li>
+        <li><b>EGRI_YAZI:</b> ana eğrilerin kot yazıları.</li>
+        <li><b>BINA, YOL, SU:</b> bina tabanları, yol eksenleri ve akarsu eksenleri.</li>
+        <li><b>SINIR:</b> seçtiğin alanın çerçevesi.</li>
+      </ul>
+      <p>Dosya AutoCAD 2000 biçimindedir, yani bu sürüm ve sonrası açar. Başka bir program DWG’yi açamazsa aynı ekrandaki DXF seçeneğini dene.</p>
+      <h2>AutoCAD’de açınca</h2>
+      <ul>
+        <li><b>Çizim görünmüyorsa</b> ZOOM yazıp Extents seç. Koordinatlar gerçek konumu gösterdiği için çizim sıfır noktasından yüzlerce kilometre uzaktadır.</li>
+        <li><b>Birim metredir.</b> Başka dosyaya eklerken UNITS komutunda ekleme birimini metre yap. Santimetre çalışıyorsan çizimi 100 ile ölçekle.</li>
+        <li><b>Ölçümler tutmuyorsa</b> eğrilerin kotlu olduğunu hatırla. Farklı kottaki iki nokta arasında DIST üç boyutlu uzaklığı da verir; planda X ve Y farkına bak.</li>
+        <li><b>Kotlara ihtiyacın yoksa</b> çalışmaya başlamadan önce bir kopyada FLATTEN kullan.</li>
+      </ul>
+      <h2>Koordinat sistemi: halihazırla üst üste oturmaz</h2>
+      <p>TopoPick, WGS84 datumunda ve 6 derecelik UTM diliminde koordinat verir. Türkiye’de halihazır ve kadastro çizimleri çoğunlukla ITRF96 ya da TUREF datumunda, 3 derecelik dilimlerle hazırlanır. Dilim farkı yüzünden iki dosya aynı yere düşmez. İkisini birleştirmen gerekiyorsa DXF’i QGIS gibi bir programda hedef koordinat sistemine dönüştür; kaydırıp döndürerek çakıştırmak yalnızca ön çalışma içindir.</p>
+      <h2>Ne kadar hassas</h2>
+      <p>Yükseklik verisi yaklaşık 30 m hassasiyetlidir. Vadi, sırt ve genel eğim okunur; istinat duvarı, dar şev ya da yol kotu okunmaz. Analiz, konsept ve öğrenci projesi için uygundur. Uygulama projesi, ruhsat ya da kazı hesabı için ilgili idareden onaylı halihazır harita almalısın.</p>
+      <h2>Daha fazla denetim istersen: QGIS</h2>
+      <p>QGIS ücretsizdir. İndirdiğin yükseklik modelini (örneğin SRTM) açıp <b>Raster › Çıkarma › Kontur</b> aracıyla eğri üretir, katmanı DXF olarak dışa aktarırsın. Kaynağı ve koordinat sistemini kendin seçersin; karşılığında veriyi bulmak, kırpmak ve binaları ayrıca eklemek sana kalır.</p>
