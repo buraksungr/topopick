@@ -3,15 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TopoPick: topografya haritanı oluştur</title>
-<meta name="description" content="Alanı seç, eş yükselti eğrili topografya haritanı PDF, DWG ya da JPEG olarak indir. Ücretsiz, üyeliksiz.">
+<!-- seo -->
+<title>Topografya Haritası İndir: DWG, PDF, SketchUp | TopoPick</title>
+<meta name="description" content="Haritadan DWG alma, eş yükselti eğrisi çıkarma ve 3D arazi modeli tek yerde. Alanı seç, topografya haritanı ücretsiz indir.">
+<link rel="canonical" href="https://buraksungr.github.io/topopick/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TopoPick">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://buraksungr.github.io/topopick/">
+<meta property="og:title" content="Topografya Haritası İndir: DWG, PDF, SketchUp | TopoPick">
+<meta property="og:description" content="Haritadan DWG alma, eş yükselti eğrisi çıkarma ve 3D arazi modeli tek yerde. Alanı seç, topografya haritanı ücretsiz indir.">
+<meta property="og:image" content="https://buraksungr.github.io/topopick/assets/paylasim.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Topografya Haritası İndir: DWG, PDF, SketchUp | TopoPick">
+<meta name="twitter:description" content="Haritadan DWG alma, eş yükselti eğrisi çıkarma ve 3D arazi modeli tek yerde. Alanı seç, topografya haritanı ücretsiz indir.">
+<meta name="twitter:image" content="https://buraksungr.github.io/topopick/assets/paylasim.jpg">
+<link rel="alternate" hreflang="tr" href="https://buraksungr.github.io/topopick/">
+<link rel="alternate" hreflang="en" href="https://buraksungr.github.io/topopick/en/">
+<link rel="alternate" hreflang="es" href="https://buraksungr.github.io/topopick/es/">
+<link rel="alternate" hreflang="de" href="https://buraksungr.github.io/topopick/de/">
+<link rel="alternate" hreflang="fr" href="https://buraksungr.github.io/topopick/fr/">
+<link rel="alternate" hreflang="it" href="https://buraksungr.github.io/topopick/it/">
+<link rel="alternate" hreflang="pt" href="https://buraksungr.github.io/topopick/pt/">
+<link rel="alternate" hreflang="x-default" href="https://buraksungr.github.io/topopick/en/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TopoPick","url":"https://buraksungr.github.io/topopick/","description":"Haritadan DWG alma, eş yükselti eğrisi çıkarma ve 3D arazi modeli tek yerde. Alanı seç, topografya haritanı ücretsiz indir.","inLanguage":"tr","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"JavaScript, WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://buraksungr.github.io/topopick/assets/paylasim.jpg"}</script>
+<!-- /seo -->
 <meta name="theme-color" content="#F7F5F0">
-<meta property="og:title" content="TopoPick"><meta property="og:description" content="Alanı seç, topografya haritanı indir. Ücretsiz, üyeliksiz."><meta property="og:image" content="assets/render-renkli.webp">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="preload" href="assets/fonts/instrument-sans-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
-<script>/* Türkçe dışındaki dilde, çeviri gelene kadar Türkçe metin görünmesin */
-try { if (!/^tr/i.test(localStorage.getItem('tp-dil') || navigator.language)) document.documentElement.className = 'wait'; } catch { /* kayıt kapalı */ }</script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","pbf":"./vendor/mvt/pbf.js","@mapbox/vector-tile":"./vendor/mvt/vector-tile.js","@mapbox/point-geometry":"./vendor/mvt/point-geometry.js"}}</script>
 <script type="module" src="js/app.js"></script>
 </head>
@@ -21,7 +46,7 @@ try { if (!/^tr/i.test(localStorage.getItem('tp-dil') || navigator.language)) do
 
 <main id="site">
   <section class="hero">
-    <h1 lang="en">TOPOPICK</h1>
+    <h1><span lang="en">TOPOPICK</span> <small data-i18n="h_free">Ücretsiz topografya haritası</small></h1>
     <button class="btn btn-xl" data-open><span data-i18n="h_create">Topografyanı oluştur</span> <span class="arrow" aria-hidden="true">→</span></button>
     <div class="hero-low">
       <p data-i18n="h_sub">Alanı seç, eğrili haritanı indir. Ücretsiz, üyeliksiz.</p>
@@ -42,7 +67,7 @@ try { if (!/^tr/i.test(localStorage.getItem('tp-dil') || navigator.language)) do
     </section>
     <ol class="steps">
       <li><b class="no" aria-hidden="true">01</b><h3 data-i18n="h_s1">Haritayı aç</h3><p data-i18n="h_s1p">Yer adı yaz ya da haritayı kaydır. Uydu ve çizgili harita arasında geç.</p></li>
-      <li><b class="no" aria-hidden="true">02</b><h3 data-i18n="h_s2">Alanı çerçevele</h3><p data-i18n="h_s2p">Çerçeve sabit durur. Haritayı altından kaydırıp proje alanını içine al.</p></li>
+      <li><b class="no" aria-hidden="true">02</b><h3 data-i18n="h_s2">Alanı çerçevele</h3><p data-i18n="h_s2p">Çerçeve sabit durur. Haritayı altından kaydır, köşe ve kenarlardan çekerek alanı istediğin orana getir.</p></li>
       <li><b class="no" aria-hidden="true">03</b><h3 data-i18n="h_s3">Eğrileri oluştur</h3><p data-i18n="h_s3p">Aralığı otomatik bırak ya da 5 ile 100 m arasında seç. Eğriler yerine oturur.</p></li>
       <li><b class="no" aria-hidden="true">04</b><h3 data-i18n="h_s4">İndir</h3><p data-i18n="h_s4p">Dosyan metre ölçekli ve koordinatlı gelir. Çizime hemen başla.</p></li>
     </ol>
@@ -79,6 +104,10 @@ try { if (!/^tr/i.test(localStorage.getItem('tp-dil') || navigator.language)) do
       <h2 data-i18n="h_cta">Alanın hazır, haritanı oluştur.</h2>
       <button class="btn btn-dark" data-open><span data-i18n="h_create">Topografyanı oluştur</span> <span class="arrow" aria-hidden="true">→</span></button>
     </section>
+    <!-- tr --><nav class="guides" aria-labelledby="rehber">
+      <span class="tag" id="rehber">[ 05 / Rehberler ]</span>
+      <ul><!-- guides --><li><a href="rehber/haritadan-dwg-nasil-alinir/">Haritadan DWG nasıl alınır</a></li><li><a href="rehber/topografya-maketi-nasil-yapilir/">Topografya maketi nasıl yapılır</a></li><li><a href="rehber/sketchup-topografya-nasil-yapilir/">SketchUp’ta topografya nasıl yapılır</a></li><!-- /guides --></ul>
+    </nav><!-- /tr -->
     <footer>
       <p data-i18n="h_foot1">Yükseklik verisi yaklaşık 30 m hassasiyetlidir ve resmî ölçüm yerine geçmez. Uygulama projesi için onaylı halihazır harita kullan.</p>
       <p data-i18n-html="h_foot2">Yükseklik: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen/AWS), SRTM ve GMTED2010 (USGS), ETOPO1 (NOAA). Harita: <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, veri <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap katkıcıları</a>. Uydu: <a href="https://cloudless.eox.at">EOxCloudless</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017). Arama: <a href="https://photon.komoot.io">Photon</a>.</p>
@@ -88,7 +117,7 @@ try { if (!/^tr/i.test(localStorage.getItem('tp-dil') || navigator.language)) do
 
 <div id="app" hidden>
   <div id="map"></div>
-  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><span id="frame-size"></span></div>
+  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b data-h="n"></b><b data-h="s"></b><b data-h="w"></b><b data-h="e"></b><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b><span id="frame-size"></span></div>
   <button id="back" class="btn btn-s"><span class="arrow" aria-hidden="true">←</span> <span data-i18n="back">Geri</span></button>
   <form id="search" role="search"><input type="search" placeholder="Yer ara: ilçe, mahalle, dağ" aria-label="Yer ara" data-i18n-at="placeholder:h_search,aria-label:h_searcha" autocomplete="off" enterkeyhint="search"><button aria-label="Ara" data-i18n-at="aria-label:h_go"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg></button><ul id="results" hidden></ul></form>
   <div id="base" class="seg" role="group" aria-label="Harita türü" data-i18n-at="aria-label:h_base"><button data-base="line" aria-pressed="true" data-i18n="h_line">Çizgili</button><button data-base="sat" aria-pressed="false" data-i18n="h_sat">Uydu</button></div>

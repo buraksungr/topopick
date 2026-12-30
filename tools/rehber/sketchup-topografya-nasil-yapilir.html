@@ -1,0 +1,34 @@
+<!-- giriş: SketchUp’ta araziyi iki yoldan kurabilirsin: hazır modeli içe aktarırsın ya da eş yükselti eğrilerinden yüzey ürettirirsin. İlki hızlıdır, ikincisi daha fazla denetim verir. -->
+      <h2>Önce sürümünü kontrol et</h2>
+      <p>İki yöntem de dosya içe aktarmayı gerektirir. Tarayıcıda çalışan ücretsiz SketchUp yalnızca SKP, JPG ve PNG alır; DAE ve DWG için ücretli abonelik ister. Bu yazıdaki menü adları masaüstü sürümünün İngilizce menüsüne göredir. Hangi abonelikte hangi biçimin olduğunu <a href="https://help.sketchup.com/en/sketchup-web/file-management">SketchUp’ın yardım sayfasından</a> görebilirsin.</p>
+      <h2>Yöntem 1: Hazır araziyi içe aktar</h2>
+      <ol>
+        <li><a href="../../#harita">Haritada alanı seç</a> ve “Harita oluştur” düğmesine bas.</li>
+        <li>“3D model ve render” ekranını aç, istemediğin binaları sil ya da kat sayılarını değiştir. Ardından “SketchUp .dae” düğmesine bas.</li>
+        <li>SketchUp’ta <b>File › Import</b> menüsünden dosya türünü COLLADA (.dae) seç ve dosyayı aç.</li>
+        <li>Modeli yerleştir, <b>Zoom Extents</b> ile görünüme sığdır.</li>
+      </ol>
+      <p>Dosyada arazi, eğriler, yollar, binalar ve ağaçlar bulunur. Birim metredir ve kotlar gerçektir; 3D ekranında düşey abartı kullansan bile dosyaya yansımaz. SketchUp yavaşlamasın diye arazi en çok 100 × 100 hücreye bölünür, ağaç sayısı 2500 ile sınırlanır.</p>
+      <h2>Yöntem 2: Eğrilerden yüzey üret</h2>
+      <ol>
+        <li>Aynı alanı DWG olarak indir. Eğriler bu dosyada kendi kotlarındadır, tek tek yükseltmen gerekmez.</li>
+        <li><b>File › Import</b> ile DWG’yi aç. Seçeneklerde birimi metre yap; yanlış birim, araziyi binlerce kat küçük ya da büyük getirir.</li>
+        <li>İçe gelen çizim bileşense <b>Explode</b> ile aç. Bina, yol ve yazı katmanlarını gizle.</li>
+        <li>Yalnızca eğrileri seç ve <b>Draw › Sandbox › From Contours</b> aracını çalıştır.</li>
+      </ol>
+      <p>SketchUp eğrilerin arasını üçgenlerle doldurur ve sonucu ayrı bir grup yapar. İşlem uzun sürüyorsa eğri aralığını artırıp yeniden indir: 10 m yerine 25 m kullanmak nokta sayısını belirgin biçimde azaltır. Yüzeyin dış kenarında alan dışına taşan ince üçgenler çıkarsa elle sil.</p>
+      <h2>Araziyi düzenleme</h2>
+      <ul>
+        <li><b>Stamp:</b> binanın tabanını araziye basar ve çevresinde geçiş şevi bırakır. Binayı önce arazinin üstünde doğru yere koy.</li>
+        <li><b>Drape:</b> düz bir yüzeydeki yol ya da parsel çizgisini arazinin üstüne düşürür.</li>
+        <li><b>Smoove:</b> seçtiğin bölgeyi yumuşak biçimde yükseltir ya da alçaltır.</li>
+      </ul>
+      <p>Bu araçlar <b>Sandbox</b> araç çubuğundadır; <b>View › Toolbars</b> altından açılır. Değişikliğe başlamadan önce arazinin bir kopyasını ayrı bir etikette sakla.</p>
+      <h2>Sık karşılaşılan sorunlar</h2>
+      <ul>
+        <li><b>Model titriyor ya da yüzeyler bozuk görünüyor:</b> DWG gerçek koordinatlıdır ve SketchUp sıfır noktasından çok uzakta zorlanır. Geometriyi seçip bir köşesinden sıfır noktasına taşı. DAE dosyası bu sorunu yaşatmaz, sıfır noktasının çevresinde gelir.</li>
+        <li><b>Arazi köşeli duruyor:</b> yüzeyi seçip <b>Soften Edges</b> ile kenarları yumuşat.</li>
+        <li><b>Arazi fazla düz:</b> düşük kot farkı gerçektir. Sunum için yalnızca Z ekseninde ölçekleyebilirsin; bunu çizimde belirt.</li>
+      </ul>
+      <h2>Hangi yöntemi seçmeli</h2>
+      <p>Çevre analizi, kütle çalışması ve render için .dae yeterlidir. Arazinin üstünde kazı, yol ya da teras tasarlayacaksan From Contours ile temiz bir yüzey kur. İki durumda da veri yaklaşık 30 m hassasiyetlidir; uygulama projesinde onaylı halihazır haritanın eğrilerini kullan.</p>

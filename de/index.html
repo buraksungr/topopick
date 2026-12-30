@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- seo -->
+<title>Topografische Karte herunterladen: DWG, PDF, SketchUp | TopoPick</title>
+<meta name="description" content="Höhenlinien kostenlos als DWG herunterladen: Gebiet wählen und die topografische Karte als DWG, PDF oder Geländemodell für SketchUp speichern.">
+<link rel="canonical" href="https://buraksungr.github.io/topopick/de/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TopoPick">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://buraksungr.github.io/topopick/de/">
+<meta property="og:title" content="Topografische Karte herunterladen: DWG, PDF, SketchUp | TopoPick">
+<meta property="og:description" content="Höhenlinien kostenlos als DWG herunterladen: Gebiet wählen und die topografische Karte als DWG, PDF oder Geländemodell für SketchUp speichern.">
+<meta property="og:image" content="https://buraksungr.github.io/topopick/assets/paylasim.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Topografische Karte herunterladen: DWG, PDF, SketchUp | TopoPick">
+<meta name="twitter:description" content="Höhenlinien kostenlos als DWG herunterladen: Gebiet wählen und die topografische Karte als DWG, PDF oder Geländemodell für SketchUp speichern.">
+<meta name="twitter:image" content="https://buraksungr.github.io/topopick/assets/paylasim.jpg">
+<link rel="alternate" hreflang="tr" href="https://buraksungr.github.io/topopick/">
+<link rel="alternate" hreflang="en" href="https://buraksungr.github.io/topopick/en/">
+<link rel="alternate" hreflang="es" href="https://buraksungr.github.io/topopick/es/">
+<link rel="alternate" hreflang="de" href="https://buraksungr.github.io/topopick/de/">
+<link rel="alternate" hreflang="fr" href="https://buraksungr.github.io/topopick/fr/">
+<link rel="alternate" hreflang="it" href="https://buraksungr.github.io/topopick/it/">
+<link rel="alternate" hreflang="pt" href="https://buraksungr.github.io/topopick/pt/">
+<link rel="alternate" hreflang="x-default" href="https://buraksungr.github.io/topopick/en/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TopoPick","url":"https://buraksungr.github.io/topopick/de/","description":"Höhenlinien kostenlos als DWG herunterladen: Gebiet wählen und die topografische Karte als DWG, PDF oder Geländemodell für SketchUp speichern.","inLanguage":"de","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"JavaScript, WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://buraksungr.github.io/topopick/assets/paylasim.jpg"}</script>
+<!-- /seo -->
+<meta name="theme-color" content="#F7F5F0">
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="../assets/icon-192.png">
+<link rel="preload" href="../assets/fonts/instrument-sans-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/style.css">
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/","pbf":"../vendor/mvt/pbf.js","@mapbox/vector-tile":"../vendor/mvt/vector-tile.js","@mapbox/point-geometry":"../vendor/mvt/point-geometry.js"}}</script>
+<script type="module" src="../js/app.js"></script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<label id="lang"><span aria-hidden="true">DE</span><select aria-label="Sprache"></select></label>
+
+<main id="site">
+  <section class="hero">
+    <h1><span lang="en">TOPOPICK</span> <small>Kostenlose topografische Karte</small></h1>
+    <button class="btn btn-xl" data-open><span>Karte erstellen</span> <span class="arrow" aria-hidden="true">→</span></button>
+    <div class="hero-low">
+      <p>Gebiet wählen, Höhenlinienkarte laden. Kostenlos, ohne Anmeldung.</p>
+      <ul class="feats" aria-label="Das kannst du tun">
+        <li><b>3D-Renderings erstellen</b><span>über 3000 px</span></li>
+        <li><b>DWG laden</b><span>AutoCAD</span></li>
+        <li><b>SketchUp-Modell laden</b><span>.dae</span></li>
+        <li><b>Fertiger PDF-Plan</b></li>
+        <li><b>Modelldatei für Laserschnitt</b></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="frame">
+    <section class="statement">
+      <span class="tag">[ 01 / So geht es ]</span>
+      <h2>Gebiet wählen, Karte mitnehmen.</h2>
+    </section>
+    <ol class="steps">
+      <li><b class="no" aria-hidden="true">01</b><h3>Karte öffnen</h3><p>Gib einen Ort ein oder verschiebe die Karte. Wechsle zwischen Linienkarte und Satellit.</p></li>
+      <li><b class="no" aria-hidden="true">02</b><h3>Gebiet einrahmen</h3><p>Der Rahmen bleibt stehen. Verschiebe die Karte und ziehe Ecken oder Kanten, bis der Rahmen zu deinem Grundstück passt.</p></li>
+      <li><b class="no" aria-hidden="true">03</b><h3>Höhenlinien erstellen</h3><p>Lass die Äquidistanz auf Auto oder wähle 5 bis 100 m. Die Linien erscheinen an ihrem Platz.</p></li>
+      <li><b class="no" aria-hidden="true">04</b><h3>Herunterladen</h3><p>Deine Datei kommt in Metern und mit Koordinaten. Fang direkt an zu zeichnen.</p></li>
+    </ol>
+
+    <div class="bar"><span class="tag">[ 02 / Dateiformate ]</span></div>
+    <ul class="formats">
+      <li><b>PDF</b><span>Maßstäbliche Karte und fertiger Plan</span></li>
+      <li><b>DWG</b><span>AutoCAD, getrennte Layer</span></li>
+      <li><b>JPEG</b><span>Für Präsentation und Bericht</span></li>
+      <li><b>PNG</b><span>3D-Rendering über 3000 px</span></li>
+      <li><b>DAE</b><span>SketchUp, Maßstab in Metern</span></li>
+      <li><b>DXF, SVG</b><span>Laserschnitt und Schnitte</span></li>
+    </ul>
+
+    <section class="three">
+      <div class="three-head">
+        <span class="tag">[ 03 / 3D und Rendering ]</span>
+        <h2>Kein Satellitenfoto. Ein von Grund auf gezeichnetes Modell.</h2>
+        <div class="three-side">
+          <p>Gelände, Höhenlinien, Bäume, Wasser, Straßen und Gebäude entstehen aus Kartendaten. Drehe die Sonne, ändere Farben, ergänze oder lösche Gebäude und rendere.</p>
+          <div class="seg" role="group" aria-label="Modellstil"><button data-shot="gercekci" aria-pressed="true">Realistisch</button><button data-shot="renkli" aria-pressed="false">Sanfte Farben</button><button data-shot="beyaz" aria-pressed="false">Weißmodell</button></div>
+        </div>
+      </div>
+      <figure><img data-shot-img="gercekci" src="../assets/render-gercekci.webp" width="2000" height="1125" alt="Realistisches 3D-Rendering eines Geländes aus TopoPick"><img data-shot-img="renkli" src="../assets/render-renkli.webp" width="2000" height="1125" loading="lazy" alt="Dasselbe Gelände in sanften Farben" hidden><img data-shot-img="beyaz" src="../assets/render-beyaz.webp" width="2000" height="1125" loading="lazy" alt="Dasselbe Gelände als Weißmodell" hidden></figure>
+    </section>
+
+    <section class="maket">
+      <div class="c1"><span class="tag">[ 04 / Modellbau ]</span></div>
+      <div class="c2"><img src="../assets/maket.svg" alt="Explosionszeichnung der entlang der Höhenlinien geschnittenen Schichten" width="600" height="560" loading="lazy"></div>
+      <div class="c3"><h2>Karton schneiden, Schichten stapeln.</h2><p>Wähle Maßstab und Kartonstärke. Jede Schicht ist nummeriert und zeigt, wo die nächste liegt. Lade DXF und SVG für den Laserschnitt und sieh, wie viele Platten du brauchst.</p></div>
+    </section>
+
+    <section class="cta">
+      <h2>Dein Gelände wartet. Erstelle die Karte.</h2>
+      <button class="btn btn-dark" data-open><span>Karte erstellen</span> <span class="arrow" aria-hidden="true">→</span></button>
+    </section>
+        <footer>
+      <p>Die Höhendaten sind auf etwa 30 m genau und ersetzen keine amtliche Vermessung. Nutze für Ausführungspläne einen amtlichen Lageplan.</p>
+      <p>Höhen: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen/AWS), SRTM und GMTED2010 (USGS), ETOPO1 (NOAA). Karte: <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, Daten <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>. Satellit: <a href="https://cloudless.eox.at">EOxCloudless</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017). Suche: <a href="https://photon.komoot.io">Photon</a>.</p>
+    </footer>
+  </div>
+</main>
+
+<div id="app" hidden>
+  <div id="map"></div>
+  <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b data-h="n"></b><b data-h="s"></b><b data-h="w"></b><b data-h="e"></b><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b><span id="frame-size"></span></div>
+  <button id="back" class="btn btn-s"><span class="arrow" aria-hidden="true">←</span> <span>Zurück</span></button>
+  <form id="search" role="search"><input type="search" placeholder="Suche: Stadt, Ortsteil, Berg" aria-label="Ort suchen" autocomplete="off" enterkeyhint="search"><button aria-label="Suchen"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg></button><ul id="results" hidden></ul></form>
+  <div id="base" class="seg" role="group" aria-label="Kartentyp"><button data-base="line" aria-pressed="true">Linien</button><button data-base="sat" aria-pressed="false">Satellit</button></div>
+  <aside id="panel" aria-live="polite"></aside>
+</div>
+<div id="view3d" hidden></div>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

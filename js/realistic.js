@@ -81,7 +81,7 @@ const TREEC = { genis: ['#4E6236', '#5A6B3A', '#465A32', '#66713F', '#737445'], 
 for (const k in TREEC) TREEC[k] = TREEC[k].map(col);
 
 // ---- gölgelendirici parçaları ----
-const COMMON = `varying vec3 vWP;uniform sampler2D uN;uniform vec3 uSun,uSunC,uHor,uZen,uTint;uniform float uSize;
+const COMMON = `varying vec3 vWP;uniform sampler2D uN;uniform vec3 uSun,uSunC,uHor,uZen,uTint;uniform vec2 uDim;
 vec4 nz(vec2 p,float s){return texture2D(uN,p/s);}
 vec3 skyc(vec3 d){return mix(uHor,uZen,pow(clamp(d.z,0.,1.),.45));}
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -89,8 +89,8 @@ float bx(float x,float a,float b,float w){return smoothstep(a-w,a+w,x)-smoothste
 const srgb = c => { const k = col(c); return `vec3(${[k.r, k.g, k.b].map(v => v.toFixed(4)).join(',')})`; };
 
 const GROUND = `
-vec2 wp=vWP.xy,muv=wp/uSize+.5;vec4 n1=nz(wp,1900.),n2=nz(wp.yx+33.,410.),n3=nz(mat2(.8,.6,-.6,.8)*wp,113.),n4=nz(mat2(.39,.92,-.92,.39)*wp,47.),n5=nz(mat2(.94,-.34,.34,.94)*wp,19.),n6=nz(mat2(.5,.866,-.866,.5)*wp,167.);
-vec3 mA=texture2D(uA,muv+(n3.rg-.5)*9./uSize).rgb,mB=texture2D(uB,muv).rgb;float road=smoothstep(.3,.7,mB.b),wat=smoothstep(.35,.65,texture2D(uA,muv).b)*(1.-road);
+vec2 wp=vWP.xy,muv=wp/uDim+.5;vec4 n1=nz(wp,1900.),n2=nz(wp.yx+33.,410.),n3=nz(mat2(.8,.6,-.6,.8)*wp,113.),n4=nz(mat2(.39,.92,-.92,.39)*wp,47.),n5=nz(mat2(.94,-.34,.34,.94)*wp,19.),n6=nz(mat2(.5,.866,-.866,.5)*wp,167.);
+vec3 mA=texture2D(uA,muv+(n3.rg-.5)*9./uDim).rgb,mB=texture2D(uB,muv).rgb;float road=smoothstep(.3,.7,mB.b),wat=smoothstep(.35,.65,texture2D(uA,muv).b)*(1.-road);
 vec3 gN=normalize(inverseTransformDirection(normalize(vNormal),viewMatrix));float sl=length(gN.xy)/max(gN.z,.15)/uEx;
 float rk=smoothstep(.55,.95,min(mA.r,mA.g)),fo=mA.r*(1.-rk),gr=mA.g*(1.-rk),field=smoothstep(.12,.3,mB.g)*(1.-max(fo,gr));
 vec3 dry=mix(${srgb('#B7A47C')},${srgb('#98945F')},smoothstep(.34,.66,n1.r*.45+n2.r*.35+n3.r*.2));dry=mix(dry,${srgb('#A48A66')},smoothstep(.5,.75,n2.g*.7+n3.g*.3)*.7);
@@ -107,12 +107,12 @@ diffuseColor.rgb=c;`;
 const GROUND_N = `{vec2 b=((n4.ba-.5)*.5+(n3.ba-.5)*.4+(n5.ba-.5)*.35)*(1.-.8*road)*(1.-wat);vec3 w=normalize(mix(gN,vec3(0.,0.,1.),wat)+vec3(b,0.));normal=normalize((viewMatrix*vec4(w,0.)).xyz);}`;
 // Su: gök, güneş ve üstten alınan yükseklik/renk haritasında ışın yürüterek çevre yansıması
 const WATER = `if(wat>.01&&uRefl>.5){vec3 V=normalize(cameraPosition-vWP),w=normalize(vec3((nz(wp,41.).rg-.5)*.045+(nz(wp.yx,8.).rg-.5)*.05,1.)),R=reflect(-V,w);R.z=abs(R.z)+.012;R=normalize(R);
-float F=.07+.93*pow(1.-clamp(dot(V,w),0.,1.),4.);vec3 rc=skyc(R);float t=3.;for(int i=0;i<30;i++){vec3 q=vWP+R*t;vec2 u=q.xy/uSize+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float h=textureLod(uTopZ,u,0.).r;if(q.z<h){if(h-q.z<40.+t*.4)rc=textureLod(uTop,u,0.).rgb;break;}t*=1.27;}
+float F=.07+.93*pow(1.-clamp(dot(V,w),0.,1.),4.);vec3 rc=skyc(R);float t=3.;for(int i=0;i<30;i++){vec3 q=vWP+R*t;vec2 u=q.xy/uDim+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float h=textureLod(uTopZ,u,0.).r;if(q.z<h){if(h-q.z<40.+t*.4)rc=textureLod(uTop,u,0.).rgb;break;}t*=1.27;}
 totalEmissiveRadiance+=(rc*F+uSunC*pow(max(dot(R,uSun),0.),700.)*6.*F)*wat;diffuseColor.rgb*=1.-F*wat;}`;
 
 const BUILD = `
 float bt=floor(vK.x+.5),win=0.;vec3 bg=diffuseColor.rgb*uTint;vec4 bn=nz(vWP.xy+vWP.z*1.3+vK.w*90.,7.);bg*=.9+.2*bn.r;
-if(bt<.5){vec2 c=vK.yz,f=fract(c),id=floor(c),w=fwidth(c)*.75+.004;float ok=step(0.,c.x)*step(0.,c.y),fa=smoothstep(.3,1.1,max(w.x,w.y));float wide=mix(.2,.1,step(.6,vK.w));
+if(uMono.a>.5)bg=uMono.rgb;else if(bt<.5){vec2 c=vK.yz,f=fract(c),id=floor(c),w=fwidth(c)*.75+.004;float ok=step(0.,c.x)*step(0.,c.y),fa=smoothstep(.3,1.1,max(w.x,w.y));float wide=mix(.2,.1,step(.6,vK.w));
 win=bx(f.x,wide+.05,.95-wide,w.x)*bx(f.y,.3,.84,w.y);float fr=bx(f.x,wide,1.-wide,w.x)*bx(f.y,.25,.88,w.y);win=mix(win,.2,fa)*ok;fr=mix(fr,.32,fa)*ok;
 bg=mix(bg,bg*1.12+.03,fr-win);bg*=1.-.16*(1.-fa)*(1.-smoothstep(.0,.05+w.y,f.y));float r=hs(id+floor(vK.w*999.));vec3 gl=mix(vec3(.035,.05,.062),vec3(.3,.28,.25),step(.7,r)*.8);bg=mix(bg,gl,win*(.92));}
 else if(bt<1.5){float p=vK.z/.36,w=fwidth(p),q=vK.y/.3,wq=fwidth(q);float a=1.-smoothstep(.25,1.,w),b=1.-smoothstep(.25,1.,wq);bg*=1.-.3*a*(1.-smoothstep(0.,.35,fract(p)))-.1*b*(.5+.5*cos(q*6.283));vec4 s=nz(vK.yz+vK.w*60.,9.);bg*=.78+.44*(s.r*.5+s.a*.5);}
@@ -141,13 +141,13 @@ export class Realistic {
   constructor(M) {
     this.M = M; const size = M.size, r = M.r, V = (...a) => ({ value: new THREE.Vector3(...a) }), T = v => ({ value: v }), W = () => ({ value: new THREE.Color(1, 1, 1) });
     this.noise = new THREE.DataTexture(noiseData(), 256, 256, THREE.RGBAFormat); Object.assign(this.noise, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
-    const mask = N => { const cv = document.createElement('canvas'); cv.width = cv.height = Math.min(N, r.capabilities.maxTextureSize); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.anisotropy = r.capabilities.getMaxAnisotropy(); return t; };
+    const mask = N => { const cv = document.createElement('canvas'); const { w, h, size } = M.S.area; N = Math.min(N, r.capabilities.maxTextureSize); cv.width = Math.round(N * w / size); cv.height = Math.round(N * h / size); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.anisotropy = r.capabilities.getMaxAnisotropy(); return t; };
     this.A = mask(M.mobile ? 1024 : 2048); this.B = mask(M.mobile ? 1024 : 2048);
-    const U = this.U = { uN: T(this.noise), uSun: V(0, 0, 1), uSunC: W(), uHor: W(), uZen: W(), uSize: T(size) };
+    const U = this.U = { uN: T(this.noise), uSun: V(0, 0, 1), uSunC: W(), uHor: W(), uZen: W(), uDim: { value: new THREE.Vector2(M.S.area.w, M.S.area.h) } };
     this.G = { ...U, uA: T(this.A), uB: T(this.B), uEx: T(1), uTint: W(), uTg: W(), uTs: W(), uTy: W(), uTop: T(null), uTopZ: T(null), uRefl: T(0) };
     const std = o => new THREE.MeshStandardMaterial({ roughness: .94, metalness: 0, ...o });
     this.ground = patch(std({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }), this.G, { color: GROUND, normal: GROUND_N, emis: WATER, pars: 'uniform sampler2D uA,uB,uTop,uTopZ;uniform vec3 uTg,uTs,uTy;uniform float uEx,uRefl;' });
-    this.bU = { ...U, uTint: W() }; this.build = patch(std({ vertexColors: true, roughness: .82, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }), this.bU, { attr: 'aK', color: BUILD, emis: BUILD_E });
+    this.bU = { ...U, uTint: W(), uMono: { value: new THREE.Vector4(1, 1, 1, 0) } }; this.build = patch(std({ vertexColors: true, roughness: .82, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }), this.bU, { attr: 'aK', color: BUILD, emis: BUILD_E, pars: 'uniform vec4 uMono;' });
     this.rU = { ...U, uTint: W() }; this.roadM = patch(std({ polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), this.rU, { attr: 'aR', color: ROAD });
     this.tU = { ...U, uTint: W() }; this.treeM = patch(std({ vertexColors: true, shadowSide: THREE.DoubleSide }), this.tU, { color: TREE });
     this.skirt = std({ color: '#8A7A62', emissive: '#3E372C' }); this.floor = std({});
@@ -160,7 +160,7 @@ export class Realistic {
   /** Alan türü haritaları. A: orman, çim, su (orman+çim birlikte = kaya). B: yerleşim, tarla, yol */
   paint(C) {
     const { area, osm } = this.M.S, on = l => l.visible ? l.opacity : 0;
-    const start = t => { const g = t.image.getContext('2d'), N = t.image.width, k = N / area.size; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.setTransform(k, 0, 0, -k, N / 2, N / 2); g.lineJoin = g.lineCap = 'round'; g.px = 1 / k; t.needsUpdate = true; return g; };
+    const start = t => { const g = t.image.getContext('2d'), N = t.image.width, P = t.image.height, k = N / area.w; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, N, P); g.setTransform(k, 0, 0, -k, N / 2, P / 2); g.lineJoin = g.lineCap = 'round'; g.px = 1 / k; t.needsUpdate = true; return g; };
     const poly = (g, rings) => { g.beginPath(); for (const r of rings) { r.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.closePath(); } }, line = (g, pts, w) => { g.lineWidth = Math.max(w, g.px); g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.stroke(); };
     const a = start(this.A), b = start(this.B); if (!osm) return;
     for (const f of osm.ground || []) if (f.kind === 'kaya') { a.fillStyle = '#FF0'; poly(a, f.rings); a.fill('evenodd'); }
@@ -190,11 +190,11 @@ export class Realistic {
     for (const key in by) { const l = by[key], k = l[0].sp, I = new THREE.InstancedMesh(this.geos[key], this.treeM, l.length); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; l.forEach((t, i) => { e.set((t.c - .5) * .12, (t.r - .5) * .12, t.r * 6.283); m.compose(p.set(t.x, t.y, M.z(t.x, t.y) - .15), o.setFromEuler(e), s.set(t.s * (.88 + t.c * .24), t.s * (.88 + t.r * .24), t.s * (.86 + t.c * .5)).multiplyScalar(TREE_K)); I.setMatrixAt(i, m); }); M.scene.add(I); this.meshes.push({ I, l, k }); }
     this.colorTrees();
   }
-  colorTrees() { const c = new THREE.Color(), sel = this.M.selected, T = this.M.S.model.trees, si = sel ? T.indexOf(sel) : -1, SEL = col('#E64A19').multiplyScalar(1.6); for (const { I, l, k } of this.meshes) { l.forEach((t, i) => I.setColorAt(i, t.ti === si ? SEL : c.copy(pick(TREEC[k], (t.r * 7.3 + t.c) % 1)).multiplyScalar(1.05 + t.c * .5))); I.instanceColor.needsUpdate = true; } }
+  colorTrees() { const c = new THREE.Color(), T = this.M.S.model.trees, sel = this.M.sel, SEL = col('#E64A19').multiplyScalar(1.6); for (const { I, l, k } of this.meshes) { l.forEach((t, i) => I.setColorAt(i, sel.has(T[t.ti]) ? SEL : c.copy(pick(TREEC[k], (t.r * 7.3 + t.c) % 1)).multiplyScalar(1.05 + t.c * .5))); I.instanceColor.needsUpdate = true; } }
   clearTrees() { for (const { I } of this.meshes) { this.M.scene.remove(I); I.dispose(); } this.meshes = []; }
 
   /** Katman renkleri varsayılana göre çarpan olarak uygulanır; varsayılan renkte doku kendi rengindedir. */
-  tint(C, D) { const t = (u, k) => { const a = col(C[k].color), b = col(D[k].color); u.value.setRGB(a.r / b.r, a.g / b.g, a.b / b.b); }; t(this.G.uTint, 'zemin'); t(this.G.uTg, 'yesil'); t(this.G.uTs, 'su'); t(this.G.uTy, 'yol'); t(this.rU.uTint, 'yol'); t(this.bU.uTint, 'bina'); t(this.tU.uTint, 'agac'); this.G.uEx.value = this.M.set.ex; }
+  tint(C, D) { const t = (u, k) => { const a = col(C[k].color), b = col(D[k].color); u.value.setRGB(a.r / b.r, a.g / b.g, a.b / b.b); }; t(this.G.uTint, 'zemin'); t(this.G.uTg, 'yesil'); t(this.G.uTs, 'su'); t(this.G.uTy, 'yol'); t(this.rU.uTint, 'yol'); t(this.bU.uTint, 'bina'); t(this.tU.uTint, 'agac'); const m = this.M.set.mono, c = col(m.color); this.bU.uMono.value.set(c.r, c.g, c.b, m.on ? 1 : 0); this.G.uEx.value = this.M.set.ex; }
 
   light(set) {
     const s = Math.sin(set.alt * RAD), k = Math.min(1, s / .6), U = this.U; this.sunC = new THREE.Color().setRGB(1, .7 + .23 * k, .42 + .4 * k); this.sunI = Math.PI * SUNR * (.62 + .38 * k);
@@ -209,8 +209,8 @@ export class Realistic {
 
   /** Su yansıması için sahnenin üstten rengi ve yüksekliği */
   top() {
-    const M = this.M, S = M.S, H = M.size / 2; this.G.uRefl.value = 0; if (!S.osm || !(S.osm.water.length + S.osm.waterways.length) || !M.colors.su.visible) return;
-    const N = M.mobile ? 512 : 1024, R = this.tops ||= [0, 1].map(i => new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, minFilter: i ? THREE.NearestFilter : THREE.LinearFilter, magFilter: i ? THREE.NearestFilter : THREE.LinearFilter })), zt = (S.dem.max - S.dem.min) * M.set.ex + 600, cam = this.ortho ||= new THREE.OrthographicCamera(-H, H, H, -H, 1, 1e5); cam.position.set(0, 0, zt); cam.updateMatrixWorld();
+    const M = this.M, S = M.S, { hw, hh } = S.area; this.G.uRefl.value = 0; if (!S.osm || !(S.osm.water.length + S.osm.waterways.length) || !M.colors.su.visible) return;
+    const N = M.mobile ? 512 : 1024, R = this.tops ||= [0, 1].map(i => new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, minFilter: i ? THREE.NearestFilter : THREE.LinearFilter, magFilter: i ? THREE.NearestFilter : THREE.LinearFilter })), zt = (S.dem.max - S.dem.min) * M.set.ex + 600, cam = this.ortho ||= new THREE.OrthographicCamera(-hw, hw, hh, -hh, 1, 1e5); cam.position.set(0, 0, zt); cam.updateMatrixWorld();
     const hide = [this.dome, M.plane, M.skirt, ...M.lines, M.draft].map(o => [o, o.visible]); for (const [o] of hide) o.visible = false; const { near, far } = this.fog; this.fog.near = 1e6; this.fog.far = 2e6; this.G.uTop.value = this.G.uTopZ.value = null;
     M.r.setRenderTarget(R[0]); M.r.render(M.scene, cam); M.scene.overrideMaterial = this.zMat; M.r.setRenderTarget(R[1]); M.r.render(M.scene, cam); M.scene.overrideMaterial = null;
     for (const [o, v] of hide) o.visible = v; Object.assign(this.fog, { near, far }); this.G.uTop.value = R[0].texture; this.G.uTopZ.value = R[1].texture; this.G.uRefl.value = 1;

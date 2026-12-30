@@ -1,8 +1,8 @@
 import { startBackground } from './bg.js';
-import { t, lang, LANGS, setLang, translatePage } from './i18n.js';
+import { t, lang, LANGS, langURL } from './i18n.js';
 const $ = (s, r = document) => r.querySelector(s), app = $('#app');
-translatePage(); document.documentElement.classList.remove('wait');
-const pick = $('#lang select'); pick.innerHTML = Object.entries(LANGS).map(([k, n]) => `<option value="${k}" lang="${k}">${n}</option>`).join(''); pick.value = lang; pick.previousElementSibling.textContent = lang.toUpperCase(); pick.onchange = () => setLang(pick.value);
+const pick = $('#lang select'); pick.innerHTML = Object.entries(LANGS).map(([k, n]) => `<option value="${k}" lang="${k}">${n}</option>`).join(''); pick.value = lang; addEventListener('pageshow', () => pick.value = lang); // geri tuşuyla dönünce de doğru dil seçili kalsın
+pick.onchange = () => location.href = langURL(pick.value);
 const background = startBackground($('#bg')), onMap = () => /^#harita(=|$)/.test(location.hash);
 let opener;
 
