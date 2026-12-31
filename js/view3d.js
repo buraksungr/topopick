@@ -25,7 +25,7 @@ export async function open3D(S) {
     <div class="two"><label class="row chk"><input type="checkbox" id="egri"><span>${t('clines')}</span></label><label class="row chk"><input type="checkbox" id="taban"><span>${t('base')}</span></label></div>
     ${S.setGap ? `<details id="arazi3" open><summary>${t('terrain')}</summary><div>${S.gapControl()}</div></details>` : ''}
     <details id="kesit3" open><summary>${t('section')}</summary><div>
-      <button class="btn cta" data-tool="kesit">${t('t_kesit')} <span class="arrow" aria-hidden="true">+</span></button><ul id="cutl"></ul>
+      <button class="btn kes" data-tool="kesit">${t('t_kesit')} <span class="arrow" aria-hidden="true">+</span></button><ul id="cutl"></ul>
       <button class="btn" id="cutp" hidden>${t('cutsheet')} <span class="arrow" aria-hidden="true">→</span></button><p class="note">${t('cutnote')}</p></div></details>
     <fieldset><legend>${t('camera')}</legend><div class="two"><button class="plain" data-view="kus">${t('v_kus')}</button><button class="plain" data-view="kirkbes">45°</button><button class="plain" data-view="alcak">${t('v_alcak')}</button><button class="plain" data-view="genel">${t('v_genel')}</button></div></fieldset>
     <details id="isik3" open><summary>${t('light')}</summary><div>
