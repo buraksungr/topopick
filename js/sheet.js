@@ -132,7 +132,16 @@ export function sheet(S, opt) {
   let [W, H] = PAPERS[opt.paper] || PAPERS.A4; if (opt.layout !== 'pafta' && S.area.h >= S.area.w) [W, H] = [H, W];
   return { W, H, draw: g => (opt.layout === 'pafta' ? ready : simple)(g, S, W, H, opt) };
 }
+/** Kâğıda göre çözünürlük: 300 dpi, büyük kâğıtta tuval 16 milyon pikseli geçmeyecek kadar (telefon tarayıcılarının sınırı) */
+export const paperDpi = (W, H) => Math.min(300, Math.floor(Math.sqrt(16e6 / (W * H)) * 25.4));
+/** Görsele gerçek kâğıt ölçüsünü yazar (JPEG: JFIF yoğunluğu, PNG: pHYs); yazdırınca ölçek ve ölçek çubuğu tutar */
+export function setDpi(b, dpi) {
+  if (b[0] === 0xFF && b[1] === 0xD8) { if (b[2] !== 0xFF || b[3] !== 0xE0) return b; const o = b.slice(); o[13] = 1; o[14] = o[16] = dpi >> 8; o[15] = o[17] = dpi & 255; return o; }
+  const c = new Uint8Array(21), v = new DataView(c.buffer), m = Math.round(dpi / .0254); v.setUint32(0, 9); c.set([0x70, 0x48, 0x59, 0x73], 4); v.setUint32(8, m); v.setUint32(12, m); c[16] = 1; let r = -1; for (let i = 4; i < 17; i++) { r ^= c[i]; for (let k = 0; k < 8; k++) r = r & 1 ? 0xEDB88320 ^ (r >>> 1) : r >>> 1; } v.setUint32(17, (r ^ -1) >>> 0);
+  const o = new Uint8Array(b.length + 21); o.set(b.subarray(0, 33)); o.set(c, 33); o.set(b.subarray(33), 54); return o; // IHDR 33. baytta biter
+}
 /** sheet() sonucunu dosyaya çevirir. type: 'pdf' | 'jpeg' | 'png' */
-export async function sheetFile(p, type, font, px = 4200) {
-  const g = type === 'pdf' ? await newPDF(p.W, p.H, font) : await newCanvas(p.W, p.H, px / Math.max(p.W, p.H), font); await useFont(font); p.draw(g); return g.blob('image/' + type);
+export async function sheetFile(p, type, font) {
+  await useFont(font); if (type === 'pdf') { const g = await newPDF(p.W, p.H, font); p.draw(g); return g.blob(); }
+  const dpi = paperDpi(p.W, p.H), g = await newCanvas(p.W, p.H, dpi / 25.4, font); p.draw(g); const b = await g.blob('image/' + type); return new Blob([setDpi(new Uint8Array(await b.arrayBuffer()), dpi)], { type: 'image/' + type });
 }

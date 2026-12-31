@@ -9,7 +9,7 @@ import { rankPlaces } from './search.js';
 import { esriSource } from './esri.js';
 import { style, styleControls, FACE } from './stil.js';
 
-const $ = (s, r = document) => r.querySelector(s), panel = $('#panel'), frame = $('#frame'), SIZES = [500, 1000, 2000, 5000], A = Math.SQRT2, RATIOS = { '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9, A4: A, A3: A };
+const $ = (s, r = document) => r.querySelector(s), panel = $('#panel'), frame = $('#frame'), SIZES = [500, 1000, 2000, 5000], RATIOS = { '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9, A: Math.SQRT2 }; // A: A kâğıdı (A4, A3… hepsi aynı oranda)
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -74,7 +74,7 @@ const dist = m => Math.round(m) < 1000 ? tr(Math.round(m)) + ' m' : tr(m / 1000,
 function measure() {
   if (!map || view !== 'setup' || !frame.style.width) return;
   const { w, h, size: s } = frameArea(), bad = s > MAX * 1.001 ? t('big') : s < MIN * .999 || Math.min(w, h) < SIDE * .999 ? t('small') : ''; const L = want && SIZES.find(v => Math.abs(v - s) < .5), b = panel.querySelector(`[name=boyut][value="${L || 'free'}"]`); if (b) b.checked = true;
-  panel.querySelectorAll('[name=oran]').forEach(i => i.checked = i.value === ratio); $('#frame-size').textContent = `${dist(w)} × ${dist(h)}`; for (const [id, v] of [['en', w], ['boy', h]]) { const i = $('#' + id, panel); if (i && i !== document.activeElement) i.value = Math.round(v); }
+  panel.querySelectorAll('[name=oran]').forEach(i => i.checked = i.value === ratio); const yon = $('#yon', panel); if (yon) { yon.hidden = ratio !== 'A'; yon.querySelector(`[value=${asp < 1 ? 'dikey' : 'yatay'}]`).checked = true; } $('#frame-size').textContent = `${dist(w)} × ${dist(h)}`; for (const [id, v] of [['en', w], ['boy', h]]) { const i = $('#' + id, panel); if (i && i !== document.activeElement) i.value = Math.round(v); }
   const go = $('#go', panel), n = $('#size-note', panel); if (go && !job) { go.disabled = !!bad; n.textContent = bad; n.hidden = !bad; }
 }
 
@@ -168,7 +168,8 @@ function setInterval_(v) { choice = v; S.interval = v === 'auto' ? autoInterval(
 // ---- panel ----
 const chips = () => `<fieldset><legend>${t('interval')}</legend><div class="chips">${['auto', ...INTERVALS].map(v => `<label><input type="radio" name="aralik" value="${v}" ${String(choice) === String(v) ? 'checked' : ''}><span>${v === 'auto' ? t('auto') : v}</span></label>`).join('')}</div></fieldset>`;
 const sizes = () => `<fieldset><legend>${t('size')}</legend><div class="chips">${[...SIZES, 'free'].map(v => `<label><input type="radio" name="boyut" value="${v}"><span>${v === 'free' ? t('free') : dist(v)}</span></label>`).join('')}</div></fieldset>
-  <fieldset><legend>${t('ratio')}</legend><div class="chips">${Object.keys(RATIOS).map(v => `<label><input type="radio" name="oran" value="${v}"><span>${v}</span></label>`).join('')}</div></fieldset>
+  <fieldset><legend>${t('ratio')}</legend><div class="chips">${Object.keys(RATIOS).map(v => `<label><input type="radio" name="oran" value="${v}"><span>${v === 'A' ? t('apaper') : v}</span></label>`).join('')}</div></fieldset>
+  <fieldset id="yon" hidden><legend>${t('orient')}</legend><div class="chips">${['yatay', 'dikey'].map(v => `<label><input type="radio" name="yon" value="${v}"><span>${t(v)}</span></label>`).join('')}</div></fieldset>
   <div class="wh"><label><span class="lbl">${t('width')} (m)</span><input type="number" id="en" min="${SIDE}" max="${MAX}" inputmode="numeric"></label><label><span class="lbl">${t('depth')} (m)</span><input type="number" id="boy" min="${SIDE}" max="${MAX}" inputmode="numeric"></label><button type="button" class="plain" id="cevir">${t('rotate')}</button></div>`;
 let laysOpen = false; const lays = () => `<details class="more" id="lays-d" ${laysOpen ? 'open' : ''}><summary>${t('layers')}</summary><div id="lays"></div></details>`;
 const bindLays = () => { styleControls($('#lays', panel), () => ({ lines: autoColor(), labels: '#1A1A1A' })); $('#lays-d', panel).ontoggle = e => { laysOpen = e.target.open; }; };
@@ -180,6 +181,7 @@ export function render(v) {
     panel.innerHTML = `<div class="p-title">${t('create')}</div>${sizes()}${chips()}${lays()}<p class="note" id="size-note" hidden></p><p class="err" id="fail" hidden>${t('demfail')}</p>${job ? `<div class="spin" role="progressbar" aria-label="${t('loading')}"></div>` : ''}<button class="btn" id="go">${job ? t('stop') : t('create')} <span class="arrow" aria-hidden="true">${job ? '×' : '→'}</span></button>`;
     panel.onchange = e => { if (e.target.name === 'aralik') choice = e.target.value; if (e.target.name === 'boyut') { const L = +e.target.value; if (!L) want = null; else fit(frameArea(), asp >= 1 ? { w: L, h: L / asp } : { w: L * asp, h: L }, 500); }
       if (e.target.name === 'oran') setRatio(asp < 1 ? 1 / RATIOS[e.target.value] : RATIOS[e.target.value], e.target.value);
+      if (e.target.name === 'yon') setRatio(e.target.value === 'dikey' ? 1 / RATIOS.A : RATIOS.A, 'A');
       if (e.target.id === 'en' || e.target.id === 'boy') { const q = id => Math.max(SIDE, Math.min(MAX, Math.round(+$('#' + id).value) || SIDE)), w = q('en'), h = q('boy'), a = frameArea(); asp = Math.max(1 / 6, Math.min(6, w / h)); ratio = nameOf(asp); want = null; layout(); fit(a, e.target.id === 'en' ? { w, h: w / asp } : { w: h * asp, h }); e.target.blur(); measure(); } };
     $('#cevir').onclick = () => setRatio(1 / asp, ratio); bindLays(); $('#go').onclick = generate; layout();
   }
@@ -210,7 +212,7 @@ export const fname = (what, ext) => `topopick-${what}-${S.area.lat.toFixed(4)}_$
 export async function busy(b, fn) { if (b.disabled) return; b.disabled = true; try { await new Promise(r => setTimeout(r, 30)); await fn(); } catch (e) { console.error(e); toast(e.message || t('filefail')); } finally { b.disabled = false; } }
 /** İndirme önizlemesi: sade harita ya da hazır pafta */
 async function openPreview(layout, withSlope) {
-  const m = await import('./onizleme.js'); m.previewMap(S, { layout, slope: !!withSlope, paper: ratio === 'A4' || ratio === 'A3' ? ratio : null, slopeData: () => S.slope ||= slope(S.dem), locator: () => S.locator ? Promise.resolve(S.locator) : locator().then(c => S.locator = c), fname });
+  const m = await import('./onizleme.js'); m.previewMap(S, { layout, slope: !!withSlope, slopeData: () => S.slope ||= slope(S.dem), locator: () => S.locator ? Promise.resolve(S.locator) : locator().then(c => S.locator = c), fname });
 }
 
 /** Pafta için küçük konum haritası (çizgili altlık, alan turuncu) */
