@@ -1,6 +1,6 @@
 // 3D modelden A-A' kesiti: kesilen arazi ve binalar, arkada kalanların görünen çizgileri (paralel izdüşüm) ve paftası.
 import { t, num, lang } from './i18n.js';
-import { INK, ORANGE, GREY, PAPERS, PRECISION, SOURCES, fitScale, drawMap, scaleBar, north } from './sheet.js';
+import { INK, ORANGE, GREY, PAPERS, credits, fitScale, drawMap, scaleBar, north } from './sheet.js';
 import { textWidth, defaults } from './stil.js';
 import { clipLine } from './geo.js';
 
@@ -56,7 +56,7 @@ export function sectionSheet(S, P, { paper = 'A3', ex = 1, st = defaults(), titl
     g.layer('PAFTA'); g.line([[m, m], [W - m, m], [W - m, H - m], [m, H - m]], { w: .35 * u, close: true });
     g.text((title || t('sec3', { n: P.name })).toLocaleUpperCase(lang), m + 8 * u, m + 15 * u, { size: 24 * u, bold: true, fit: W - 2 * m - plan - 30 * u });
     const s1 = ex === 1 ? [`${t('scale')} 1:${num(sc)}`, t('samescale')] : [`${t('hor')} 1:${num(sc)}   ${t('ver')} 1:${num(sc / ex, 1)}`, `${t('vex')} ${num(ex, 1)}×`]; s1.forEach((s, i) => g.text(s, m + 8 * u, m + (25 + i * 6.5) * u, { size: 11 * u, bold: ex !== 1 && i === 1, color: ex !== 1 && i === 1 ? ORANGE : INK }));
-    [`${t('length')} ${num(P.L)} m`, `${t('elev')} ${num(P.min, 1)} – ${num(P.max, 1)} m`, `${num(S.area.lat, 5)}° ${t('N')}  ${num(S.area.lng, 5)}° ${t('E')}`].forEach((s, i) => g.text(s, m + 8 * u, m + (41 + i * 5) * u, { size: 8.5 * u }));
+    [`${t('length')} ${num(P.L)} m`, `${t('elev')} ${num(P.min, 1)} – ${num(P.max, 1)} m`, ...(S.area.local ? [] : [`${num(S.area.lat, 5)}° ${t('N')}  ${num(S.area.lng, 5)}° ${t('E')}`])].forEach((s, i) => g.text(s, m + 8 * u, m + (41 + i * 5) * u, { size: 8.5 * u }));
     // kot ızgarası
     g.layer('IZGARA'); for (let z = lo; z <= hi + 1e-6; z += g0) { g.line([[x, Y(z)], [x + w, Y(z)]], { w: .1 * u, color: G }); g.text(num(z), x - 2.5 * u, Y(z) + 1 * u, { size: 7.5 * u, align: 'right', color: GREY }); }
     const s = nice(P.L, 10); for (let v = 0; v <= P.L + 1e-6; v += s) { g.line([[X(v), y], [X(v), y + 1.6 * u]], { w: .15 * u }); g.text(num(v), X(v), y + 5 * u, { size: 7.5 * u, align: 'center', color: GREY }); } g.text('m', x + w + 6 * u, y + 5 * u, { size: 7.5 * u, color: GREY });
@@ -71,13 +71,13 @@ export function sectionSheet(S, P, { paper = 'A3', ex = 1, st = defaults(), titl
     const ends = [P.prof[0], P.prof.at(-1)], by = f => P.prof.reduce((a, b) => f(b[1], a[1]) ? b : a); for (const p of [...ends, by((a, b) => a > b), by((a, b) => a < b)]) mark(p[0], p[1]); for (const c of [...P.cuts].sort((a, b) => b.top - a.top)) mark((c.s0 + c.s1) / 2, c.top); for (let i = 1; i < 6; i++) { const p = P.prof[Math.round(i / 6 * (P.prof.length - 1))]; if (!P.cuts.some(c => p[0] > c.s0 - 1 && p[0] < c.s1 + 1)) mark(p[0], p[1]); }
     g.layer('KESIT_CIZGI'); for (const [v, n] of [[0, P.left], [P.L, P.right]]) g.text(n, X(v), Math.min(Y(hi), y) - 4 * u, { size: 14 * u, bold: true, color: ORANGE, align: 'center' });
     // ölçek çubuğu ve kaynak
-    g.layer('PAFTA'); scaleBar(g, m + 8 * u, H - m - 18 * u, sc / 1000, 110 * u, u, false); g.text(PRECISION + ' ' + SOURCES, m + 8 * u, H - m - 7 * u, { size: 5.6 * u, color: GREY, max: W - 2 * m - 16 * u });
+    g.layer('PAFTA'); scaleBar(g, m + 8 * u, H - m - 18 * u, sc / 1000, 110 * u, u, false); g.text(credits(S), m + 8 * u, H - m - 7 * u, { size: 5.6 * u, color: GREY, max: W - 2 * m - 16 * u });
     // vaziyet planı: sağ üst köşe
     const pk = (plan - 8 * u) / S.area.size, pw = S.area.w * pk, ph = S.area.h * pk, px = W - m - 5 * u - pw, py = m + 5 * u, q = p => [px + (p[0] + S.area.hw) * pk, py + (S.area.hh - p[1]) * pk]; g.layer('VAZIYET'); drawMap(g, S, px, py, pk, { st: { ...st, labels: { ...st.labels, on: false } }, names: false, u: u * .32 });
     g.layer('KESIT_CIZGI'); const all = cuts.filter(c => c.name !== P.name).map(c => { const i = insideCut(S.area, c.a, c.b), L = i && Math.hypot(i.b[0] - i.a[0], i.b[1] - i.a[1]); return i && { ...i, name: c.name, f: [-(i.b[1] - i.a[1]) / L * c.dir, (i.b[0] - i.a[0]) / L * c.dir], u: u * .62 }; }).filter(Boolean);
     for (const c of [...all, { ...P, u }]) cutMark(c, c.u); function cutMark(P, u) { const A = q(P.a), B = q(P.b); g.line([A, B], { w: .55 * u, color: ORANGE }); for (const [e, n, o] of [[A, P.name, B], [B, P.name + '’', A]]) { const v = [P.f[0], -P.f[1]], tip = [e[0] + v[0] * 5 * u, e[1] + v[1] * 5 * u], c = [-v[1], v[0]], l = Math.hypot(e[0] - o[0], e[1] - o[1]) || 1, out = [(e[0] - o[0]) / l, (e[1] - o[1]) / l]; g.line([e, tip], { w: .55 * u, color: ORANGE }); g.fill([[[tip[0] + v[0] * 2.2 * u, tip[1] + v[1] * 2.2 * u], [tip[0] + c[0] * 1.3 * u, tip[1] + c[1] * 1.3 * u], [tip[0] - c[0] * 1.3 * u, tip[1] - c[1] * 1.3 * u]]], ORANGE);
       g.text(n, Math.max(px + 3 * u, Math.min(px + pw - 3 * u, e[0] + out[0] * 3 * u - v[0] * 3 * u)), Math.max(py + 4.5 * u, Math.min(py + ph - 1.5 * u, e[1] + out[1] * 3 * u - v[1] * 3 * u + 1.4 * u)), { size: 11 * u, bold: true, color: ORANGE, align: 'center', halo: .9 * u }); } }
-    g.layer('PAFTA'); g.text(t('siteplan'), px, py + ph + 4.5 * u, { size: 8 * u, bold: true }); north(g, px + pw - 9 * u, py + 9 * u, 7 * u, .9 * u);
+    g.layer('PAFTA'); g.text(t('siteplan'), px, py + ph + 4.5 * u, { size: 8 * u, bold: true }); if (!S.area.local) north(g, px + pw - 9 * u, py + 9 * u, 7 * u, .9 * u);
   };
   return { W, H, draw, sc, ex };
 }

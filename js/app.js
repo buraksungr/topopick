@@ -14,7 +14,9 @@ async function show(open) {
 }
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { opener = b; history.pushState({ app: 1 }, '', '#harita'); show(true); });
 $('#back').onclick = () => { if (history.state?.app) history.back(); else { history.replaceState(null, '', location.pathname); show(false); } };
-addEventListener('popstate', () => { if (!$('#view3d').hidden) { $('#view3d').dispatchEvent(new Event('close3d')); if (!onMap()) show(false); return; } show(onMap()); });
+addEventListener('popstate', () => {
+  const plan = $('.plan:not([hidden])'); if (plan) { history.pushState({ app: 1 }, '', '#harita'); ($('#view3d').hidden ? plan : $('#view3d')).dispatchEvent(new Event($('#view3d').hidden ? 'closeplan' : 'close3d')); return; } // geri tuşu yalnızca en üstteki ekranı kapatır, yüklenen plan kaybolmaz
+  if (!$('#view3d').hidden) { $('#view3d').dispatchEvent(new Event('close3d')); if (!onMap()) show(false); return; } show(onMap()); });
 if (onMap()) show(true);
 
 document.querySelectorAll('[data-shot]').forEach(b => b.onclick = () => {

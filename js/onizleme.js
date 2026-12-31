@@ -31,12 +31,12 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 /** Harita ve pafta önizlemesi. o: {layout, slope, slopeData(): eğimi hesaplar, locator(): konum haritası, fname} */
 export function previewMap(S, { layout = 'map', slope = false, slopeData, locator, fname }) {
   const f = load(), o = { layout, fmt: 'pdf', paper: PAPERS[f.k] ? f.k : 'A3', project: f.p || '', student: f.o || '', slope }; let loc, locP;
-  const cad = () => o.fmt === 'dwg' || o.fmt === 'dxf', crs = `WGS84 / UTM ${S.area.zone}${S.area.lat < 0 ? 'S' : 'N'}`;
+  const cad = () => o.fmt === 'dwg' || o.fmt === 'dxf', crs = S.area.local ? t('localcrs') : `WGS84 / UTM ${S.area.zone}${S.area.lat < 0 ? 'S' : 'N'}`;
   let list = null, d; const labels = () => ({ ...style.labels, font: o.inst ? style.labels.font : 'arial' }), entities = async () => { const c = await import('./cad.js'); await useFont(style.labels.font); return list ||= c.mapEntities(S, { ...style, labels: labels() }); };
   addEventListener('tp-stil', drop); function drop() { list = null; }
   const page = async () => {
     if (cad()) { const c = await import('./cad.js'), e = await entities(), big = S.area.size; return { W: S.area.w / big * 297, H: S.area.h / big * 297, render: (cv, w, h) => c.drawEntities(cv, e, labels(), w, h) }; }
-    if (o.slope) slopeData(); if (o.layout === 'pafta' && !loc) { locP ||= locator().then(v => { loc = v; o.redraw?.(); }).catch(e => { console.warn(e); locP = null; }); }
+    if (o.slope) slopeData(); if (o.layout === 'pafta' && !loc && locator) { locP ||= locator().then(v => { loc = v; o.redraw?.(); }).catch(e => { console.warn(e); locP = null; }); }
     return sheet(S, { ...o, st: style, locator: loc });
   };
   d = preview({

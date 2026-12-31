@@ -10,11 +10,11 @@ const load = () => { const d = DEFAULTS(); try { const s = JSON.parse(localStora
 export async function open3D(S) {
   const fname = (what, ext) => fileName(S, what, ext);
   const set = load(), save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...set, v: 2, ex: undefined, duz: undefined })); } catch { /* kayıt kapalı */ } };
-  const rel = (S.dem.max - S.dem.min) / S.area.size; set.ex = S.ex3d ??= rel < .04 ? 2 : rel < .09 ? 1.5 : 1;
+  const rel = (S.dem.max - S.dem.min) / S.area.size; set.ex = S.ex3d ??= S.setGap || S.area.local ? 1 : rel < .04 ? 2 : rel < .09 ? 1.5 : 1;
   const own = [S.area.w, S.area.h].map(v => Math.round(3840 * v / S.area.size / 2) * 2).join(',');
   S.model ||= { buildings: S.osm ? [...S.osm.buildings] : [], trees: seedTrees(S) }; const undo = [];
-  host.innerHTML = `<div class="top"><button class="btn" id="b3"><span class="arrow" aria-hidden="true">←</span> ${t('map')}</button><div class="seg" role="group" aria-label="${t('look')}"><button data-mode="gercekci">${t('m_real')}</button><button data-mode="renkli">${t('m_soft')}</button><button data-mode="beyaz">${t('m_white')}</button></div></div>
-  <details class="ref" ${innerWidth > 900 && innerHeight > 500 ? 'open' : ''}><summary>${t('satref')}</summary><canvas width="336" height="336"></canvas><p>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</p></details>
+  host.innerHTML = `<div class="top"><button class="btn" id="b3"><span class="arrow" aria-hidden="true">←</span> ${t(S.area.local ? 'plan' : 'map')}</button><div class="seg" role="group" aria-label="${t('look')}"><button data-mode="gercekci">${t('m_real')}</button><button data-mode="renkli">${t('m_soft')}</button><button data-mode="beyaz">${t('m_white')}</button></div></div>
+  ${S.area.local ? '' : `<details class="ref" ${innerWidth > 900 && innerHeight > 500 ? 'open' : ''}><summary>${t('satref')}</summary><canvas width="336" height="336"></canvas><p>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</p></details>`}
   <div class="shot" aria-hidden="true"><span>${t('shot')}</span></div><div class="tip" hidden></div><div class="rub" hidden></div><div id="marks"></div>
   <aside class="p3">
     <div class="p-title">${t('model3d')}</div>
@@ -39,7 +39,7 @@ export async function open3D(S) {
       <label class="row sl"><span>${t('brush')}</span><input type="range" id="brush" min="1" max="10" step="1" value="4"><output></output></label>
       <p class="note">${t('editnote', { n: FLOOR })}</p></div></details>
     <details id="katman3" open><summary>${t('layers')}</summary><div><div class="mono"><label class="row chk"><input type="checkbox" id="mono"><span>${t('mono')}</span></label><input type="color" id="monoc" aria-label="${t('monoc')}"></div><div id="lays"></div></div></details>
-    <p class="note">${t('rnote')}</p>
+    <p class="note">${t(S.area.local ? 'plancred' : 'rnote')}</p>
   </aside>`;
   host.hidden = false; const $ = s => host.querySelector(s), $$ = s => host.querySelectorAll(s);
   let M; try { M = new Model3D(host, S, set); } catch (e) { host.hidden = true; host.innerHTML = ''; throw e; }
@@ -128,7 +128,7 @@ export async function open3D(S) {
     try { const cv = await M.shoot(w, h, v => pr.textContent = t('rprog', { p: pct(v * 100) })); download(await image(cv, f), fname(t('f_render'), f === 'jpeg' ? 'jpg' : f)); } finally { pr.hidden = true; }
   }));
   $('#dae').onclick = e => busy(e.currentTarget, async () => download((await import('./dae.js')).writeDAE(set.duz ? flatten(S) : S, M.colors), fname(t('f_model'), 'dae'), 'model/vnd.collada+xml'));
-  satellite($('.ref canvas'), S.area);
+  if (!S.area.local) satellite($('.ref canvas'), S.area);
   const close = () => { removeEventListener('resize', pad); removeEventListener('keydown', key); host.removeEventListener('close3d', close); M.dispose(); host.hidden = true; host.innerHTML = ''; };
   host.addEventListener('close3d', close); $('#b3').onclick = close; $('#b3').focus();
 }

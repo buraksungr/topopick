@@ -5,7 +5,7 @@ import { makeArea, areaAt, readLink, writeLink, loadDEM, contours, autoInterval,
 import { t, num as tr, pct, lang } from './i18n.js';
 import { loadOSM } from './osm.js';
 import { toast, download } from './app.js';
-import { rankPlaces } from './search.js';
+import { findPlaces, placeText, placeZoom } from './search.js';
 import { esriSource } from './esri.js';
 import { style, styleControls, FACE } from './stil.js';
 
@@ -52,7 +52,7 @@ function fit(c, { w, h }, ms = 0) {
   map.easeTo({ center: [a.lng, a.lat], zoom: Math.log2(s * a.M / 512 / w), offset: [l + s / 2 - r.left - r.width / 2, top + v / 2 - r.top - r.height / 2], duration: calm() ? 0 : ms });
 }
 /** Alanı adrese yazar; oluşturulmuş haritada eğri aralığı da eklenir */
-function putLink() { if (job) return; link = S ? writeLink(S.area, choice) : writeLink(frameArea()); history.replaceState(history.state, '', link); }
+function putLink() { if (job) return; link = S ? writeLink(S.area, S.plan ? 'auto' : choice) : writeLink(frameArea()); history.replaceState(history.state, '', link); }
 const frameArea = () => { const a = unwanted(); return want && !map.isZooming() ? areaAt(a.lat, a.lng, want.w, want.h) : a; };
 const box = () => { const [l, top, s, v] = ['left', 'top', 'width', 'height'].map(k => parseFloat(frame.style[k])); return { l, top, s, v }; };
 /** Çerçevenin ekrandaki yerinin haritadaki karşılığı */
@@ -99,14 +99,11 @@ $('#search').onsubmit = async e => {
   e.preventDefault(); const q = $('#search input').value.trim(); if (!q) return;
   results.hidden = false; results.innerHTML = `<p>${t('searching')}</p>`;
   try {
-    // konum yalnızca eşit sonuçları ayırır (düşük location_bias_scale); lang: Photon'un desteklediği diller
-    const c = map.getCenter(), l = ['en', 'de', 'fr'].includes(lang) ? '&lang=' + lang : '', r = await fetch(`https://photon.komoot.io/api/?limit=20&lat=${c.lat.toFixed(1)}&lon=${c.lng.toFixed(1)}&zoom=5&location_bias_scale=0.1${l}&q=${encodeURIComponent(q)}`); if (!r.ok) throw Error(r.status);
-    const f = rankPlaces((await r.json()).features).slice(0, 8); results.innerHTML = f.length ? '' : `<p>${t('nores')}</p>`;
+    const f = await findPlaces(q, map.getCenter(), lang); results.innerHTML = f.length ? '' : `<p>${t('nores')}</p>`;
     for (const x of f) {
-      const p = x.properties, li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
-      const sub = [...new Set([p.district, p.city, p.county, p.state, p.country])].filter(v => v && v !== p.name).join(', ');
-      b.innerHTML = `${esc(p.name || [p.street, p.housenumber].filter(Boolean).join(' ') || q)}<small>${esc(sub)}</small>`;
-      b.onclick = () => { results.hidden = true; const Z = { city: 12, town: 13, county: 11, province: 9, state: 9, country: 6 }, z = Z[p.osm_value] || Z[p.type] || 13.5; map[calm() ? 'jumpTo' : 'flyTo']({ center: x.geometry.coordinates, zoom: z, speed: 2.4 }); };
+      const { name, sub } = placeText(x, q), li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+      b.innerHTML = `${esc(name)}<small>${esc(sub)}</small>`;
+      b.onclick = () => { results.hidden = true; map[calm() ? 'jumpTo' : 'flyTo']({ center: x.geometry.coordinates, zoom: placeZoom(x), speed: 2.4 }); };
       li.append(b); results.append(li);
     }
   } catch { results.innerHTML = `<p>${t('searchfail')}</p>`; }
@@ -163,6 +160,9 @@ async function generate(_, area = frameArea()) {
     if (!osm) toast(t('osmfail'));
   } catch (e) { clearTimeout(kill); const user = job?.signal.aborted && job.signal.reason !== 'süre'; job = null; render('setup'); if (!user) { console.error(e); const n = $('#fail', panel); n.hidden = false; } }
 }
+/** Yüklenen planla kurulan sahneyi haritaya alır: indirme, pafta, kesit, eğim ve maket aynı düğmelerle çalışır */
+async function openPlan() { (await import('./plan.js')).openPlan({ center: map.getCenter().toArray(), zoom: map.getZoom(), adopt }); }
+function adopt(s) { const gap = s.setGap; if (gap) s.setGap = v => { gap(v); if (S !== s) return; choice = String(s.interval); drawContours(); render('result'); }; S = s; choice = String(s.interval); want = null; asp = s.area.w / s.area.h; drawContours(); render('result'); putLink(); map.fitBounds([s.area.toLL(-s.area.hw, -s.area.hh), s.area.toLL(s.area.hw, s.area.hh)], { padding: innerWidth <= 700 ? { top: 124, bottom: panel.offsetHeight + 16, left: 16, right: 16 } : { top: 90, bottom: 60, left: 40, right: 370 }, duration: 0 }); }
 function setInterval_(v) { choice = v; S.interval = v === 'auto' ? autoInterval(S.dem.max - S.dem.min) : +v; S.contours = contours(S.dem, S.interval); drawContours(); render('result'); putLink(); }
 
 // ---- panel ----
@@ -178,25 +178,25 @@ export function render(v) {
   if (tool) { tool.close(); tool = null; }
   view = v; frame.hidden = v !== 'setup'; if (slopeOn && v !== 'egim') showSlope(false);
   if (v === 'setup') {
-    panel.innerHTML = `<div class="p-title">${t('create')}</div>${sizes()}${chips()}${lays()}<p class="note" id="size-note" hidden></p><p class="err" id="fail" hidden>${t('demfail')}</p>${job ? `<div class="spin" role="progressbar" aria-label="${t('loading')}"></div>` : ''}<button class="btn" id="go">${job ? t('stop') : t('create')} <span class="arrow" aria-hidden="true">${job ? '×' : '→'}</span></button>`;
+    panel.innerHTML = `<div class="p-title">${t('create')}</div>${sizes()}${chips()}${lays()}<p class="note" id="size-note" hidden></p><p class="err" id="fail" hidden>${t('demfail')}</p>${job ? `<div class="spin" role="progressbar" aria-label="${t('loading')}"></div>` : ''}<button class="btn" id="go">${job ? t('stop') : t('create')} <span class="arrow" aria-hidden="true">${job ? '×' : '→'}</span></button>${job ? '' : `<button class="plain" id="planyukle">${t('p_open')} <small>JPG, PNG, PDF, DXF</small></button>`}`;
     panel.onchange = e => { if (e.target.name === 'aralik') choice = e.target.value; if (e.target.name === 'boyut') { const L = +e.target.value; if (!L) want = null; else fit(frameArea(), asp >= 1 ? { w: L, h: L / asp } : { w: L * asp, h: L }, 500); }
       if (e.target.name === 'oran') setRatio(asp < 1 ? 1 / RATIOS[e.target.value] : RATIOS[e.target.value], e.target.value);
       if (e.target.name === 'yon') setRatio(e.target.value === 'dikey' ? 1 / RATIOS.A : RATIOS.A, 'A');
       if (e.target.id === 'en' || e.target.id === 'boy') { const q = id => Math.max(SIDE, Math.min(MAX, Math.round(+$('#' + id).value) || SIDE)), w = q('en'), h = q('boy'), a = frameArea(); asp = Math.max(1 / 6, Math.min(6, w / h)); ratio = nameOf(asp); want = null; layout(); fit(a, e.target.id === 'en' ? { w, h: w / asp } : { w: h * asp, h }); e.target.blur(); measure(); } };
-    $('#cevir').onclick = () => setRatio(1 / asp, ratio); bindLays(); $('#go').onclick = generate; layout();
+    $('#cevir').onclick = () => setRatio(1 / asp, ratio); bindLays(); $('#go').onclick = generate; $('#planyukle')?.addEventListener('click', e => busy(e.currentTarget, openPlan)); layout();
   }
   if (v === 'result') {
     const flat = !S.contours.length;
     panel.innerHTML = `<div class="p-title"><span>${t('ready')}</span><button data-go="new">${t('newarea')}</button></div>
-      <dl class="facts"><dt>${t('elev')}</dt><dd>${tr(S.dem.min)} – ${tr(S.dem.max)} m</dd><dt>${t('contour')}</dt><dd>${t('nlines', { n: tr(S.contours.length), i: S.interval })}</dd></dl>
+      <dl class="facts"><dt>${t('elev')}</dt><dd>${tr(S.dem.min)} – ${tr(S.dem.max)} m</dd><dt>${t('contour')}</dt><dd>${t('nlines', { n: tr(S.contours.length), i: tr(S.interval, 2) })}</dd></dl>
       ${flat ? `<p class="err">${t('flat')}</p>` : ''}${chips()}
       ${lays()}
-      <button class="btn" id="indir">${t('download')} <span class="arrow" aria-hidden="true">↓</span></button><button class="btn" id="go3d">${t('go3d')} <span class="arrow" aria-hidden="true">→</span></button><button class="plain" id="copy">${t('copy')}</button>
+      <button class="btn" id="indir">${t('download')} <span class="arrow" aria-hidden="true">↓</span></button><button class="btn" id="go3d">${t('go3d')} <span class="arrow" aria-hidden="true">→</span></button>${S.plan ? `<button class="plain" id="planyukle">${t('p_edit')}</button><p class="note">${t('p_keep')}</p>` : `<button class="plain" id="copy">${t('copy')}</button>`}
       <p class="note">${t('accuracy')}</p>
       <div class="tools"><button data-go="maket">${t('maket')} <small>${t('maket_s')}</small></button><button data-go="kesit">${t('section')} <small>${t('section_s')}</small></button><button data-go="egim">${t('slope')} <small>${t('slope_s')}</small></button><button id="pafta">${t('sheet')} <small>PDF, JPEG</small></button></div>`;
     panel.onchange = e => { if (e.target.name === 'aralik') setInterval_(e.target.value); }; bindLays(); $('#indir').onclick = e => busy(e.currentTarget, () => openPreview('map')); $('#pafta').onclick = e => busy(e.currentTarget, () => openPreview('pafta'));
     $('#go3d').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await (await import('./view3d.js')).open3D(S); } catch (x) { console.error(x); toast(t('no3d')); } b.disabled = false; };
-    $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast(t('copied')); } catch { toast(t('copyfail')); } };
+    $('#planyukle')?.addEventListener('click', e => busy(e.currentTarget, openPlan)); if (!S.plan) $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast(t('copied')); } catch { toast(t('copyfail')); } };
   }
   if (v === 'egim') {
     S.slope ||= slope(S.dem); showSlope(true);
@@ -206,7 +206,7 @@ export function render(v) {
   if (v === 'maket') import('./maket.js').then(m => { if (view === 'maket') tool = m.openMaket({ S, panel, title, download, fname, busy }); });
   panel.scrollTop = 0;
 }
-panel.addEventListener('click', e => { const g = e.target.closest('[data-go]')?.dataset.go; if (!g) return; if (g === 'new') { const a = S.area; S = null; paint(); asp = a.w / a.h; render('setup'); fit(a, a); putLink(); } else render(g); });
+panel.addEventListener('click', e => { const g = e.target.closest('[data-go]')?.dataset.go; if (!g) return; if (g === 'new') { const a = S.area; if (S.plan && !INTERVALS.includes(+choice)) choice = 'auto'; S = null; paint(); asp = a.w / a.h; render('setup'); fit(a, a); putLink(); } else render(g); });
 
 /** Konumu olmayan plan (S.area.local) dosya adında yüklenen planın adını taşır */
 export const fileName = ({ area: a }, what, ext) => `topopick-${what}-${a.local || `${a.lat.toFixed(4)}_${a.lng.toFixed(4)}`}.${ext}`;
