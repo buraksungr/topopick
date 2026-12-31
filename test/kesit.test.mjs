@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { makeArea, demFrom, contours } from '../js/geo.js'; import { cutSection, cutPolygon, sectionSheet, recorder } from '../js/kesit3d.js';
+import { makeArea, demFrom, contours } from '../js/geo.js'; import { cutSection, cutPolygon, sectionSheet, recorder, insideCut } from '../js/kesit3d.js'; import { zip, crc32 } from '../js/zip.js';
 import { mapEntities, writeDXF } from '../js/cad.js'; import { writeDWG } from '../js/dwg.js'; import { defaults, readStyle } from '../js/stil.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`), box = (x0, y0, x1, y1, h, o = {}) => ({ rings: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]], h, ...o });
 const area = makeArea(29, 29.012, 41, .5); // yatay dikdörtgen
@@ -27,4 +27,11 @@ test('kapalı katman CAD dosyasına girmez, bozuk ayar varsayılana döner', () 
   const S = scene([box(-50, -20, 50, 20, 12)]), st = defaults(), L = s => new Set(mapEntities(S, s).map(e => e.layer)); assert.ok(L(st).has('BINA') && L(st).has('EGRI_ANA'));
   const c = L({ ...st, base: { ...st.base, on: false } }), e = L({ ...st, lines: { ...st.lines, on: false } }); assert.ok(!c.has('BINA') && c.has('EGRI_ANA')); assert.ok(e.has('BINA') && !e.has('EGRI_ANA') && !e.has('EGRI_ARA') && !e.has('EGRI_YAZI')); const off = mapEntities(S, { ...st, labels: { ...st.labels, on: false } }); assert.ok(!off.some(x => x.type === 'text')); assert.ok(!writeDXF(off).includes('\nTEXT\r'));
   assert.deepEqual(readStyle('{bozuk'), st); assert.deepEqual(readStyle(JSON.stringify({ labels: { font: 'yok', color: 'red' } })).labels, st.labels);
+});
+test('alan dışından başlayan kesit alana kırpılır, uzunluğu gerçek kalır; dışarıda kalan çizgi çizilmez', () => {
+  const c = insideCut(area, [-9000, 0], [9000, 0]); near(c.a[0], -area.hw); near(c.b[0], area.hw); const P = cutSection(scene([]), { ...c, dir: 1 }); near(P.L, area.w); near(P.prof[0][1], 100 - area.hw / 10, .1);
+  const d = insideCut(area, [-100, 0], [9000, 0]); assert.deepEqual(d.a, [-100, 0]); near(d.b[0], area.hw); assert.equal(insideCut(area, [-9000, area.hh + 50], [9000, area.hh + 50]), null);
+});
+test('toplu indirme zip dosyası geçerlidir', async () => {
+  const e = new TextEncoder(), b = new Uint8Array(await zip([{ name: 'kesit-A.dwg', data: e.encode('abc') }, { name: 'çizim.dwg', data: e.encode('123456789') }]).arrayBuffer()), v = new DataView(b.buffer); assert.equal(crc32(e.encode('123456789')), 0xcbf43926); assert.equal(v.getUint32(0, true), 0x04034b50); const at = b.length - 22; assert.equal(v.getUint32(at, true), 0x06054b50); assert.equal(v.getUint16(at + 10, true), 2); assert.equal(v.getUint32(v.getUint32(at + 16, true), true), 0x02014b50);
 });

@@ -37,6 +37,7 @@ export async function buildReal(P, { signal, loadOSM, seedTrees }) {
   const S = { area, plan: true, dem: site, osm, noosm: !osm0 }, trees = seedTrees({ area, osm }), F = {}; seedTrees(Object.assign(F, { area, osm })); // ağaç tohumu, planın yolları ve binaları eklenmeden: mevcut ağaçlar yerinde kalır
   S.forest = F.forest; if (P.rmT && S.forest) { const { mask, N } = S.forest, k = area.size / N; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (mask[j * N + i] && inRing(ring, (i + .5) * k - area.half, area.half - (j + .5) * k)) mask[j * N + i] = 0; }
   const kept = P.rmB ? osm.buildings.filter(out.building) : osm.buildings, solid = o.buildings.map(b => b.rings[0]); S.osm = { ...osm, buildings: [...kept, ...o.buildings], green: [...osm.green, ...o.green], roads: [...osm.roads, ...o.roads] };
+  S.planObj = { ...o, clear: P.rmB ? ring : null };
   S.model = { buildings: [...S.osm.buildings], trees: [...(P.rmT ? trees.filter(out.tree) : trees).filter(t => !solid.some(r => inRing(r, t.x, t.y))), ...o.trees] };
   if (P.src === 'plan' && P.O.lines.length) {
     const box = grow(bounds([...P.O.lines.flatMap(l => l.pts), ...footprint(P)]), .01), { lv, R } = relief(P, box), { U, nx, ny } = surface(P.O.lines, lv, R, box), i = lv.reduce((a, v, k) => v != null && (a < 0 || v < lv[a]) ? k : a, 0), low = P.O.lines[i].pts.map(T); if (P.z0 == null) P.z0site = low.reduce((s, p) => s + site.sample(...p), 0) / low.length;

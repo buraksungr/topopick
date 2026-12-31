@@ -1,4 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
+import { buildOwn } from '../js/plansahne.js'; import { cutOut, attach } from '../js/plancizer.js';
 import { levels, surface, toDEM, fitPoints, mergeDEM, outside, outerRings } from '../js/planarazi.js'; import { traceContours, length } from '../js/plancizgi.js'; import { parseDXF, decodeDXF, guessLayer, chain } from '../js/plandxf.js'; import { demFrom, contours, inRing } from '../js/geo.js'; import { writeDXF } from '../js/cad.js';
 const near = (a, b, e) => assert.ok(Math.abs(a - b) <= e, `${a} ≈ ${b} (±${e})`), ring = (cx, cy, r, ry = r) => ({ closed: true, pts: Array.from({ length: 60 }, (_, i) => [cx + Math.cos(i / 30 * Math.PI) * r, cy + Math.sin(i / 30 * Math.PI) * ry]) }), box = [0, 0, 400, 400];
 const run = L => { const { lv, R } = levels(L, box), s = surface(L, lv, R, box); return { lv, dem: toDEM(s, 400, 400, 2, 100) }; };
@@ -37,4 +38,14 @@ test('noktayla çakıştırma, araziye yerleştirme ve altındakileri kaldırma'
 test('kare olmayan alanda kenardan sızmaz; bina altında kopan eğri tek eğri sayılır', () => {
   const B = [45, 45, 1510, 1455], v = x => ({ pts: [[x, 65], [x + 30, 700], [x, 1454]] }), L = [200, 400, 600, 800, 1000].map(v); L[0].low = true; assert.deepEqual(levels(L, B).lv, [0, 1, 2, 3, 4]);
   const cut = (x, a, b) => [{ pts: [[x, 45], [x, a - 60], [x, a]] }, { pts: [[x, b], [x, b + 60], [x, 1455]] }], M = [...cut(300, 600, 720), ...cut(360, 590, 730), v(700)]; M[0].low = true; const q = levels(M, B); assert.deepEqual(q.lv, [0, 0, 1, 1, 2]); assert.equal(q.R.loose.length, 0);
+});
+test('konumsuz model: ölçek ve kot aralığı doğru, aralık değişince çizgiler aynı kalır, sınır dışı kırpılır', () => {
+  const O = { lines: [180, 130, 80].map(r => ring(200, 200, r)), build: [{ ring: [[190, 190], [210, 190], [210, 210], [190, 210]], h: 9 }], green: [], roads: [{ pts: [[-50, 300], [450, 300]] }], trees: [{ x: 60, y: 60 }, { x: 390, y: 390 }], bound: [[20, 20], [380, 20], [380, 380], [20, 380]] }; O.lines[0].low = true;
+  const S = buildOwn({ O, box, scale: .5, gap: 2, z0: 100, slug: 'x', roadW: 6, treeS: 1 }); near(S.area.w, 180, 1e-6); near(S.dem.min, 100, .1); near(S.dem.sample(0, 0), 104, 2); assert.deepEqual(S.contours.map(c => c.z), [100, 102, 104]); assert.equal(S.model.trees.length, 1); near(S.osm.roads[0].pts.at(-1)[0], 90, 1e-6);
+  const before = JSON.stringify(S.contours.map(c => c.pts)), top = S.dem.max; S.setGap(5); assert.equal(JSON.stringify(S.contours.map(c => c.pts)), before); near(S.dem.max - 100, (top - 100) * 2.5, .01); assert.deepEqual(S.contours.map(c => c.z), [100, 105, 110]);
+});
+test('çizgi düzeltme: silgi çizgiyi böler, yeni parça ucuna eklenir ve kapanır', () => {
+  const l = { pts: [[0, 0], [100, 0]], closed: false }, p = cutOut(l, [50, 0], 10); assert.equal(p.length, 2); near(p[0].pts.at(-1)[0], 40, 4); near(p[1].pts[0][0], 60, 4); assert.equal(cutOut(l, [50, 40], 10), null);
+  const [list, me] = attach([{ pts: p[0].pts, closed: false }, { pts: p[1].pts, closed: false }], { pts: [[42, 1], [58, 1]], closed: false }, 8); assert.equal(list.length, 1); assert.equal(me.closed, false); near(length(me.pts), 100, 6);
+  const [, c] = attach([{ pts: [[0, 0], [100, 0], [100, 100]], closed: false }], { pts: [[100, 101], [0, 100], [1, 1]], closed: false }, 8); assert.equal(c.closed, true);
 });

@@ -124,7 +124,14 @@ function drawContours() {
     map.addLayer({ id: 'egri', type: 'line', source: 'egri', layout: { 'line-join': 'round' }, paint: {} });
     map.addLayer({ id: 'egri-kot', type: 'symbol', source: 'egri', filter: ['get', 'i'], layout: { 'symbol-placement': 'line', 'symbol-spacing': 110, 'text-padding': 8, 'text-field': ['to-string', ['get', 'z']], 'text-font': [FACE('instrument')], 'text-size': 11 }, paint: { 'text-halo-width': 1.6 } });
   }
-  map.getSource('egri').setData({ type: 'FeatureCollection', features: f }); map.getSource('alan').setData(box); paint();
+  map.getSource('egri').setData({ type: 'FeatureCollection', features: f }); map.getSource('alan').setData(box); drawPlan(); paint();
+}
+/** Yüklenen planın binaları, yolları ve yeşil alanları; kaldırılan mevcut binalar altlıkta da gizlenir */
+function drawPlan() {
+  const p = S?.planObj, R = r => { const g = r.map(q => S.area.toLL(...q)); return [...g, g[0]]; }, F = (k, type, coordinates) => ({ type: 'Feature', properties: { k }, geometry: { type, coordinates } });
+  if (map.getLayer('line-build')) map.setFilter('line-build', p?.clear ? ['>', ['distance', { type: 'Polygon', coordinates: [R(p.clear)] }], 0] : null); if (!p && !map.getSource('planobj')) return;
+  if (!map.getSource('planobj')) { map.addSource('planobj', { type: 'geojson', data: EMPTY }); const k = v => ['==', ['get', 'k'], v]; map.addLayer({ id: 'plan-green', type: 'fill', source: 'planobj', filter: k('g'), paint: { 'fill-color': '#C9D0BB', 'fill-opacity': .8 } }, 'alan'); map.addLayer({ id: 'plan-road', type: 'line', source: 'planobj', filter: k('r'), layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#7D786E', 'line-width': 3 } }, 'alan'); map.addLayer({ id: 'plan-build', type: 'fill', source: 'planobj', filter: k('b'), paint: { 'fill-color': '#8A867D', 'fill-outline-color': '#1A1A1A' } }, 'alan'); }
+  map.getSource('planobj').setData(p ? { type: 'FeatureCollection', features: [...p.green.map(g => F('g', 'Polygon', g.rings.map(R))), ...p.roads.map(r => F('r', 'LineString', r.pts.map(q => S.area.toLL(...q)))), ...p.buildings.map(b => F('b', 'Polygon', b.rings.map(R)))] } : EMPTY);
 }
 const LABELS = ['label-road', 'label-peak', 'label-place'], autoColor = () => base === 'sat' ? '#F7F5F0' : '#1A1A1A';
 const dark = h => [1, 3, 5].reduce((a, i, k) => a + parseInt(h.slice(i, i + 2), 16) * [.299, .587, .114][k], 0) < 140;
@@ -206,7 +213,7 @@ export function render(v) {
   if (v === 'maket') import('./maket.js').then(m => { if (view === 'maket') tool = m.openMaket({ S, panel, title, download, fname, busy }); });
   panel.scrollTop = 0;
 }
-panel.addEventListener('click', e => { const g = e.target.closest('[data-go]')?.dataset.go; if (!g) return; if (g === 'new') { const a = S.area; if (S.plan && !INTERVALS.includes(+choice)) choice = 'auto'; S = null; paint(); asp = a.w / a.h; render('setup'); fit(a, a); putLink(); } else render(g); });
+panel.addEventListener('click', e => { const g = e.target.closest('[data-go]')?.dataset.go; if (!g) return; if (g === 'new') { const a = S.area; if (S.plan && !INTERVALS.includes(+choice)) choice = 'auto'; S = null; drawPlan(); paint(); asp = a.w / a.h; render('setup'); fit(a, a); putLink(); } else render(g); });
 
 /** Konumu olmayan plan (S.area.local) dosya adında yüklenen planın adını taşır */
 export const fileName = ({ area: a }, what, ext) => `topopick-${what}-${a.local || `${a.lat.toFixed(4)}_${a.lng.toFixed(4)}`}.${ext}`;

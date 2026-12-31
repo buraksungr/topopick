@@ -12,8 +12,10 @@ Haritadan alan seç, eş yükselti eğrili topografya haritasını indir. Ücret
 - **İndirme:** ölçekli PDF, DWG (AutoCAD 2000 biçimi), DXF ve JPEG. Bina, yol, su ve eğriler ayrı katmandadır; koordinatlar WGS84 / UTM, birim metredir.
 - **3D ve render:** arazi, eğri, ağaç, su, yol ve bina kütleleri veriden çizilir. Renk, ışık, bina ve ağaç düzenlenir. Üç görünüm var: Gerçekçi, Yumuşak renkli, Beyaz maket. Hazır kamera açıları kareyi doldurur; eğri çizgileri ve taban açılıp kapanır. Binalar tek renk yapılabilir, gölgeler kapatılabilir. "Kaydet" şeffaf arka planlı PNG ya da beyaz zeminli JPEG ve PDF verir; ayrıca metre ölçekli `.dae`.
 - **Gerçekçi görünüm:** çim, orman toprağı, kaya, asfalt ve su dokuları ile ağaç ve çatı modelleri kodla üretilir. Dış doku, hazır model ya da uydu fotoğrafı kullanılmaz. Çatı tipi, cephe rengi ve pencereler temsilîdir. Ağaçlar uzaktan okunsun diye olduğundan büyük çizilir.
+- **Kendi planın:** JPG, PNG, PDF ya da ASCII DXF yüklenir; dosya tarayıcıda işlenir, hiçbir yere gönderilmez. Plan gerçek konumuna oturtulabilir (taşıma, döndürme, 2-3 noktayla çakıştırma; yükseklik arazi verisinden ya da plandaki eğrilerden) ya da konumsuz, bilinen bir mesafe ve eğri aralığıyla ölçeklenir. DXF'te katmanların ne olduğu seçilir; görsel ve PDF'te eş yükselti çizgileri otomatik aranır. Otomatik arama her planda doğru çalışmaz: çizgi rengi seçilince iyileşir, sonuç gözden geçirilip elle düzeltilmelidir.
+- **Düz arazi:** 3D'de topografya kapatılıp açılır; bina, ağaç ve yeşil alanlar düz plakada yerinde kalır.
 - **Maket modu:** ölçek ve karton kalınlığına göre numaralı katmanlar, hiza çizgileri, tabaka sayısı; lazer kesim için DXF ve SVG.
-- **A-A' kesiti:** 3D modelin üstünde çizilir, taşınır, bakış yönü çevrilir. Pafta gerçek geometriden üretilir (arazi profili, kesilen ve arkada görünen binalar, ağaçlar, kotlar, vaziyet planı) ve PDF, PNG, JPEG, DWG olarak iner.
+- **Kesitler:** A-A', B-B', C-C'… istediğin kadar kesit 3D modelin üstünde çizilir, listeden seçilir, taşınır, silinir, bakış yönü çevrilir; ayrı ya da birlikte iner. Çizgi alanın dışında başlayıp bitebilir, paftaya yalnızca alanın içi girer. Pafta gerçek geometriden üretilir (arazi profili, kesilen ve arkada görünen binalar, ağaçlar, kotlar, vaziyet planı) ve PDF, PNG, JPEG, DWG olarak iner.
 - **Toplu düzenleme:** binalar ve ağaçlar tıklayarak ya da kutuyla seçilir; toplu silinir, bina yükseklikleri birlikte değişir, geri alınır.
 - **Eğim haritası ve hazır pafta.**
 - **Diller:** Türkçe, İngilizce, İspanyolca, Almanca, Fransızca, İtalyanca, Portekizce. Her dilin kendi adresi vardır: `/` Türkçe, `/en/`, `/es/`, `/de/`, `/fr/`, `/it/`, `/pt/`. Pafta ve harita çıktıları da seçilen dilde iner.
@@ -49,4 +51,4 @@ Yeni dil: `js/lang/` altına aynı anahtarlarla dosya ekle, `js/i18n.js` içinde
 
 ## Lisans
 
-Kod MIT lisanslıdır. `vendor/` altındaki MapLibre GL JS (BSD-3), three.js (MIT), jsPDF (MIT) ve vektör karo kitaplıkları ile Instrument Sans, Barlow Condensed, Poppins, PT Serif ve IBM Plex Mono yazı tipleri (OFL) kendi lisanslarına tabidir.
+Kod MIT lisanslıdır. `vendor/` altındaki MapLibre GL JS (BSD-3), three.js (MIT), jsPDF (MIT), PDF.js (Apache-2.0) ve vektör karo kitaplıkları ile Instrument Sans, Barlow Condensed, Poppins, PT Serif ve IBM Plex Mono yazı tipleri (OFL) kendi lisanslarına tabidir.
