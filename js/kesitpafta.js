@@ -15,7 +15,7 @@ export function previewSection(S, cuts, which, { fname }) {
   const sheets = (st = style) => chosen().map(c => { const key = c.name + o.depth; if (!made.has(key)) made.set(key, cutSection(S, { ...c, depth: o.depth || Infinity })); return { name: c.name, ...sectionSheet(S, made.get(key), { paper: o.paper, ex: o.ex, st, cuts }) }; });
   const list = async () => { await useFont(style.labels.font); const font = o.inst ? style.labels.font : 'arial', ps = sheets({ ...style, labels: { ...style.labels, font } }), all = []; let y = 0;
     for (const p of ps) { const g = recorder(p.sc, font, triangulate); p.draw(g); for (const e of g.list) all.push(e.pts ? { ...e, pts: e.pts.map(q => [q[0], q[1] - y]) } : { ...e, y: e.y - y }); y += p.H * p.sc / 1000 * 1.06; } // hepsi tek dosyada alt alta, her biri 1 birim = 1 metre
-    return { p: ps[0], n: ps.length, W: Math.max(...ps.map(p => p.W * p.sc)), H: y * 1000 / 1.0, list: all, font }; };
+    return { p: ps[0], n: ps.length, W: Math.max(...ps.map(p => p.W * p.sc)), H: y * 1000, list: all, font }; };
   const page = async () => {
     if (cad()) { const [{ p, n, W, H, list: e, font }, c] = await Promise.all([list(), import('./cad.js')]); return { ...(n > 1 ? { W, H } : { W: p.W, H: p.H }), render: (cv, w, h) => c.drawEntities(cv, e, { font, bold: false }, w, h) }; }
     const ps = sheets(); if (ps.length === 1) return ps[0]; const gap = 14, H = ps.reduce((a, p) => a + p.H + gap, -gap), W = ps[0].W, k = 1600 / Math.max(W, H), cvs = []; for (const p of ps) { const g = await newCanvas(p.W, p.H, k * 1.5, style.labels.font); p.draw(g); cvs.push(g.canvas); }
@@ -23,7 +23,7 @@ export function previewSection(S, cuts, which, { fname }) {
   };
   return preview({
     title: t('cutsheet'), page,
-    controls: `${cuts.length > 1 ? `<fieldset><legend>${t('section')}</legend>${chips('which', [...cuts.map(c => [c.name, `${c.name}-${c.name}’`]), ['all', t('allcuts')]], o.which)}</fieldset>` : ''}<fieldset><legend>${t('which')}</legend>${chips('fmt', [['pdf', 'PDF'], ['png', 'PNG'], ['jpeg', 'JPEG'], ['dwg', 'DWG']], o.fmt)}</fieldset><fieldset><legend>${t('paper')}</legend>${chips('paper', Object.keys(PAPERS).map(k => [k, k]), o.paper)}</fieldset>
+    controls: `${cuts.length > 1 ? `<fieldset><legend>${t('section')}</legend>${chips('which', [...cuts.map(c => [c.name, `${c.name}-${c.name}’`]), ['all', t('allcuts')]], o.which)}</fieldset>` : ''}<fieldset><legend>${t('which')}</legend>${chips('fmt', [['pdf', 'PDF'], ['png', 'PNG'], ['jpeg', 'JPEG'], ['dwg', 'DWG']], o.fmt)}</fieldset><fieldset><legend>${t('paperq')}</legend>${chips('paper', Object.keys(PAPERS).map(k => [k, k]), o.paper)}</fieldset>
       <fieldset><legend>${t('vex')}</legend>${chips('ex', [1, 1.5, 2, 3, 5].map(v => [v, num(v, 1) + '×']), o.ex)}</fieldset><fieldset><legend>${t('depthof')}</legend>${chips('depth', [[50, '50 m'], [100, '100 m'], [250, '250 m'], [0, t('all')]], o.depth)}</fieldset>
       ${CADFONT}<details class="more"><summary>${t('siteplan')}</summary><div data-style></div></details>`,
     bind(el, redraw) {
@@ -33,9 +33,9 @@ export function previewSection(S, cuts, which, { fname }) {
     async save() {
       const x = o.fmt === 'jpeg' ? 'jpg' : o.fmt, id = o.which === 'all' ? '' : '-' + o.which, n = fname(t('f_section') + id, x);
       if (!cad()) {
-        const ps = sheets(); if (ps.length === 1) return download(await sheetFile(ps[0], o.fmt, style.labels.font, 5000), n);
+        const ps = sheets(); if (ps.length === 1) return download(await sheetFile(ps[0], o.fmt, style.labels.font), n);
         if (o.fmt === 'pdf') { await useFont(style.labels.font); const g = await newPDF(ps[0].W, ps[0].H, style.labels.font); ps.forEach((p, i) => { if (i) g.doc.addPage([p.W, p.H], 'l'); p.draw(g); }); return download(g.blob(), n); }
-        const files = []; for (const p of ps) files.push({ name: fname(`${t('f_section')}-${p.name}`, x), data: new Uint8Array(await (await sheetFile(p, o.fmt, style.labels.font, 5000)).arrayBuffer()) });
+        const files = []; for (const p of ps) files.push({ name: fname(`${t('f_section')}-${p.name}`, x), data: new Uint8Array(await (await sheetFile(p, o.fmt, style.labels.font)).arrayBuffer()) });
         return download((await import('./zip.js')).zip(files), fname(t('f_section'), 'zip'), 'application/zip');
       }
       const { list: e } = await list(); download((await import('./dwg.js')).writeDWG(e, cadFont(o.inst, false)), n, 'image/vnd.dwg');
