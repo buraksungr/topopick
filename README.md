@@ -6,7 +6,7 @@ Haritadan alan seç, eş yükselti eğrili topografya haritasını indir. Ücret
 
 ## Ne yapar
 
-- **Harita:** köşe ve kenarlarından çekilen dikdörtgen alan (uzun kenar 300 m ile 8 km arası; 1:1, 4:3, 16:9, A4, A3 hazır oranları); otomatik ya da 5, 10, 25, 50, 100 m eğri aralığı. Seçilen alan linke yazılır; "Linki kopyala" ile başkası aynı haritayı açar.
+- **Harita:** köşe ve kenarlarından çekilen dikdörtgen alan (uzun kenar 300 m ile 8 km arası; 1:1, 4:3, 16:9 ve yatay ya da dikey A kâğıdı hazır oranları); otomatik ya da 5, 10, 25, 50, 100 m eğri aralığı. Seçilen alan linke yazılır; "Linki kopyala" ile başkası aynı haritayı açar.
 - **Katmanlar:** altlık harita, topografya çizgileri ve harita yazıları ayrı açılıp kapanır; opaklık, renk, kalınlık ve yazı tipi (5 açık lisanslı font) ayarlanır.
 - **Önizleme:** PDF, JPEG, DWG ve DXF indirilmeden önce görülür. İndirilen dosya önizlemeyle aynıdır; kapalı katmanlar DWG ve DXF'e girmez. DXF R12 biçimi çizgi kalınlığı taşımaz.
 - **İndirme:** ölçekli PDF, DWG (AutoCAD 2000 biçimi), DXF ve JPEG. Bina, yol, su ve eğriler ayrı katmandadır; koordinatlar WGS84 / UTM, birim metredir.
