@@ -10,7 +10,7 @@ async function show(open) {
   if (open === !app.hidden) return;
   app.hidden = !open; $('#site').inert = open; document.body.classList.toggle('app-open', open); background(!open);
   if (!open) { opener?.focus(); return; }
-  try { (await import('./map.js')).open(); } catch (e) { console.error(e); toast(t('mapfail')); }
+  try { (await import('./map.js')).open(); } catch (e) { console.error(e); toast(t('mapfail'), [t('retry'), () => location.reload()]); }
 }
 document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { opener = b; history.pushState({ app: 1 }, '', '#harita'); show(true); });
 $('#back').onclick = () => { if (history.state?.app) history.back(); else { history.replaceState(null, '', location.pathname); show(false); } };
@@ -25,7 +25,8 @@ document.querySelectorAll('[data-shot]').forEach(b => b.onclick = () => {
 });
 
 let timer;
-export function toast(s) { const el = $('#toast'); el.textContent = s; el.hidden = false; clearTimeout(timer); timer = setTimeout(() => el.hidden = true, 6000); }
+/** act: [düğme yazısı, işlev] isteğe bağlı */
+export function toast(s, act) { const el = $('#toast'); el.textContent = s; if (act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'linkish'; b.textContent = act[0]; b.onclick = () => { el.hidden = true; act[1](); }; el.append(' ', b); } el.hidden = false; clearTimeout(timer); timer = setTimeout(() => el.hidden = true, act ? 20000 : 6000); }
 export function download(data, name, type = 'application/octet-stream') {
   const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }

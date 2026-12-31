@@ -2,24 +2,28 @@
 import { Model3D, LAYERS, DEFAULTS, seedTrees, treeSize, cleanRing } from './scene3d.js';
 import { toast, download } from './app.js';
 import { busy, fileName } from './map.js';
+import { GREY, sources, newPDF } from './sheet.js';
+import { FACE, useFont } from './stil.js';
 import { insideCut, freeName } from './kesit3d.js';
 import { t, num, pct } from './i18n.js';
+import { gpu, slowGPU, maxPixels, capSize } from './net.js';
 const host = document.querySelector('#view3d'), KEY = 'tp-3d', FLOOR = 3;
 const load = () => { const d = DEFAULTS(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { if (s.v !== 2) { delete s.beyaz; delete s.suns; delete s.sun; delete s.shadow; } /* v2: beyaz maket ve ışık varsayılanları değişti */ for (const k of ['mode', 'shadow', 'taban', 'golge']) if (s[k] != null) d[k] = s[k]; if (typeof s.mono?.on === 'boolean' && /^#[0-9a-f]{6}$/i.test(s.mono.color)) d.mono = { on: s.mono.on, color: s.mono.color }; if (s.suns) Object.assign(d.suns, s.suns); else if (s.sun != null) d.suns.renkli = d.suns.beyaz = [s.sun, s.alt]; [d.sun, d.alt] = d.suns[d.mode]; for (const m of ['gercekci', 'renkli', 'beyaz']) for (const k of LAYERS) Object.assign(d[m][k], s[m]?.[k]); } } catch { /* bozuk kayıt: varsayılan */ } return d; };
 
 export async function open3D(S) {
+  const card = gpu(); if (!card) return toast(t('nogl')); if (slowGPU(card)) toast(t('slowgl'));
   const fname = (what, ext) => fileName(S, what, ext);
   const set = load(), save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...set, v: 2, ex: undefined, duz: undefined })); } catch { /* kayıt kapalı */ } };
   const rel = (S.dem.max - S.dem.min) / S.area.size; set.ex = S.ex3d ??= S.setGap || S.area.local ? 1 : rel < .04 ? 2 : rel < .09 ? 1.5 : 1;
-  const own = [S.area.w, S.area.h].map(v => Math.round(3840 * v / S.area.size / 2) * 2).join(',');
+  const cap = maxPixels(), fits = (w, h) => capSize(w, h, cap), own = fits(...[S.area.w, S.area.h].map(v => Math.round(3840 * v / S.area.size / 2) * 2)), sizes = [[3840, 2160], [3200, 3200], [2400, 3200], ...(cap < Infinity ? [] : [[6000, 3375]])].map(q => fits(...q)); // telefonda en çok 4K: büyük render sekmeyi kapatıyor
   S.model ||= { buildings: S.osm ? [...S.osm.buildings] : [], trees: seedTrees(S) }; const undo = [];
   host.innerHTML = `<div class="top"><button class="btn" id="b3"><span class="arrow" aria-hidden="true">←</span> ${t(S.area.local ? 'plan' : 'map')}</button><div class="seg" role="group" aria-label="${t('look')}"><button data-mode="gercekci">${t('m_real')}</button><button data-mode="renkli">${t('m_soft')}</button><button data-mode="beyaz">${t('m_white')}</button></div></div>
-  ${S.area.local ? '' : `<details class="ref" ${innerWidth > 900 && innerHeight > 500 ? 'open' : ''}><summary>${t('satref')}</summary><canvas width="336" height="336"></canvas><p>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</p></details>`}
+  ${S.area.local ? '' : `<details class="ref" hidden ${innerWidth > 900 && innerHeight > 500 ? 'open' : ''}><summary>${t('satref')}</summary><canvas width="336" height="336"></canvas><p>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</p></details>`}
   <div class="shot" aria-hidden="true"><span>${t('shot')}</span></div><div class="tip" hidden></div><div class="rub" hidden></div><div id="marks"></div>
-  <aside class="p3">
+  <aside class="p3" aria-label="${t('go3d')}">
     <div class="p-title">${t('model3d')}</div>
-    <nav class="jump" aria-label="${t('menus')}">${[...(S.setGap ? [['arazi3', t('terrain')]] : []), ['kesit3', t('section')], ['isik3', t('light')], ['duzen3', t('edit')], ['katman3', t('layers')]].map(([k, n]) => `<button type="button" data-jump="${k}">${n}</button>`).join('')}</nav>
-    <fieldset><legend>${t('rsize')}</legend><div class="rs"><select id="rs" aria-label="${t('rsize')}"><option value="${own}">${t('arearatio')}</option><option value="3840,2160">3840 × 2160</option><option value="3200,3200">3200 × 3200</option><option value="2400,3200">2400 × 3200</option><option value="6000,3375">6000 × 3375</option></select><button class="plain" id="dae">SketchUp .dae</button></div></fieldset>
+    <nav class="jump" aria-label="${t('menus')}">${[...(S.setGap ? [['arazi3', t('terrain')]] : []), ['kesit3', t('t_kesit')], ['isik3', t('light')], ['duzen3', t('edit')], ['katman3', t('layers')]].map(([k, n]) => `<button type="button" data-jump="${k}">${n}</button>`).join('')}</nav>
+    <fieldset><legend>${t('rsize')}</legend><div class="rs"><select id="rs" aria-label="${t('rsize')}"><option value="${own}">${t('arearatio')}</option>${sizes.map(([w, h]) => `<option value="${w},${h}">${w} × ${h}</option>`).join('')}</select><button class="plain" id="dae">SketchUp .dae</button></div></fieldset>
     <button class="btn" id="kaydet" aria-expanded="false" aria-controls="save">${t('save')} <span class="arrow" aria-hidden="true">↓</span></button><div class="fmt" id="save" hidden><button data-img="png"><b>PNG</b><span>${t('png_s')}</span></button><button data-img="jpeg"><b>JPEG</b><span>${t('white_s')}</span></button><button data-img="pdf"><b>PDF</b><span>${t('white_s')}</span></button></div><p class="note" id="prog" hidden></p>
     <label class="row chk"><input type="checkbox" id="topo" checked><span>${t('topo')}</span></label><p class="note" id="duzn" hidden>${t('flatnote')}</p>
     <div class="two"><label class="row chk"><input type="checkbox" id="egri"><span>${t('clines')}</span></label><label class="row chk"><input type="checkbox" id="taban"><span>${t('base')}</span></label></div>
@@ -44,14 +48,14 @@ export async function open3D(S) {
   host.hidden = false; const $ = s => host.querySelector(s), $$ = s => host.querySelectorAll(s);
   let M; try { M = new Model3D(host, S, set); } catch (e) { host.hidden = true; host.innerHTML = ''; throw e; }
   M.asp = S.area.w / S.area.h; if (new URLSearchParams(location.search).has('test')) window.__m = M;
-  const p3 = $('.p3'), pad = () => innerWidth <= 700 ? M.setPad(0, p3.offsetHeight) : M.setPad(p3.offsetWidth + 24, 0); M.onframe = f => Object.assign($('.shot').style, { width: f.w + 'px', height: f.h + 'px', left: f.x - f.w / 2 + 'px', top: f.y - f.h / 2 + 'px' }); pad(); M.view('genel');
+  const p3 = $('.p3'), pad = () => innerWidth <= 700 ? M.setPad(0, p3.offsetHeight, $('.top').offsetTop + $('.top').offsetHeight - 6) : M.setPad(p3.offsetWidth + 24, 0); M.onframe = f => Object.assign($('.shot').style, { width: f.w + 'px', height: f.h + 'px', left: f.x - f.w / 2 + 'px', top: f.y - f.h / 2 + 'px' }); pad(); M.view('genel');
   $$('[data-jump]').forEach(b => b.onclick = () => { const d = $('#' + b.dataset.jump); d.open = true; p3.scrollTo({ top: d.offsetTop - $('.jump').offsetHeight + 1, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   $('#rs').onchange = e => { const [w, h] = e.target.value.split(',').map(Number); M.setAspect(w / h); }; addEventListener('resize', pad);
 
   // --- ayarlar
   const fmt = { sun: v => v + '°', alt: v => v + '°', shadow: v => pct(+v), ex: v => num(+v, 1) + '×', az: v => v + '°', tilt: v => v + '°' };
   const sync = () => { const [az, tilt] = M.angles(); $$('[data-r]').forEach(i => { const k = i.dataset.r, v = k === 'az' ? az : k === 'tilt' ? tilt : set[k]; i.value = v; i.nextElementSibling.textContent = fmt[k](v); }); }; M.onview = sync;
-  let exT; $$('[data-r]').forEach(i => i.oninput = () => { const k = i.dataset.r, v = +i.value; if (k === 'az' || k === 'tilt') M.vname = null; if (k === 'az') M.orbit(v, 90 - M.angles()[1]); else if (k === 'tilt') M.orbit(M.angles()[0], 90 - v); else { set[k] = v; if (k === 'ex') { S.ex3d = v; clearTimeout(exT); exT = setTimeout(() => M.relief(), 60); } else M.light(); set.suns[set.mode] = [set.sun, set.alt]; save(); } i.nextElementSibling.textContent = fmt[k](v); });
+  let exT; $$('[data-r]').forEach(i => i.oninput = () => { const k = i.dataset.r, v = +i.value; if (k === 'az') M.turn(v, 90 - M.angles()[1]); else if (k === 'tilt') M.turn(M.angles()[0], 90 - v); else { set[k] = v; if (k === 'ex') { S.ex3d = v; clearTimeout(exT); exT = setTimeout(() => M.relief(), 60); } else M.light(); set.suns[set.mode] = [set.sun, set.alt]; save(); } i.nextElementSibling.textContent = fmt[k](v); });
   $$('[data-view]').forEach(b => b.onclick = () => M.view(b.dataset.view));
   const lays = () => {
     $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === set.mode)); $('#egri').checked = M.colors.egri.visible; $('#taban').checked = set.taban; $('#golge').checked = set.golge; $('#mono').checked = set.mono.on; $('#monoc').value = set.mono.color;
@@ -125,25 +129,28 @@ export async function open3D(S) {
   $('#kaydet').onclick = e => { const m = $('#save'); m.hidden = !m.hidden; e.currentTarget.setAttribute('aria-expanded', !m.hidden); };
   $$('[data-img]').forEach(b => b.onclick = () => busy($('#kaydet'), async () => {
     const [w, h] = $('#rs').value.split(',').map(Number), pr = $('#prog'), f = b.dataset.img; $('#save').hidden = true; $('#kaydet').setAttribute('aria-expanded', false); pr.hidden = false;
-    try { const cv = await M.shoot(w, h, v => pr.textContent = t('rprog', { p: pct(v * 100) })); download(await image(cv, f), fname(t('f_render'), f === 'jpeg' ? 'jpg' : f)); } finally { pr.hidden = true; }
+    try { const cv = await M.shoot(w, h, v => pr.textContent = t('rprog', { p: pct(v * 100) })); download(await image(cv, f, S), fname(t('f_render'), f === 'jpeg' ? 'jpg' : f)); } finally { pr.hidden = true; }
   }));
   $('#dae').onclick = e => busy(e.currentTarget, async () => download((await import('./dae.js')).writeDAE(set.duz ? flatten(S) : S, M.colors), fname(t('f_model'), 'dae'), 'model/vnd.collada+xml'));
   if (!S.area.local) satellite($('.ref canvas'), S.area);
-  const close = () => { removeEventListener('resize', pad); removeEventListener('keydown', key); host.removeEventListener('close3d', close); M.dispose(); host.hidden = true; host.innerHTML = ''; };
-  host.addEventListener('close3d', close); $('#b3').onclick = close; $('#b3').focus();
+  M.onlost = () => { close(); toast(t('glost'), [t('retry'), () => open3D(S)]); };
+  const from = document.querySelector('[data-busy]'), close = () => { removeEventListener('resize', pad); removeEventListener('keydown', key); host.removeEventListener('close3d', close); M.dispose(); host.hidden = true; host.innerHTML = ''; from?.focus(); };
+  host.addEventListener('close3d', close); $('#b3').onclick = close; $('#b3').focus(); // çıkınca odak ekranı açan düğmeye döner
 }
 
 /** Topografya kapalıyken indirilen model de düz plakadır */
 const flatten = S => ({ ...S, contours: [], dem: { ...S.dem, max: S.dem.min, sample: () => S.dem.min } });
 /** Render tuvalini dosyaya çevirir. PNG şeffaf kalır; JPEG ve PDF beyaz zemine oturur */
-async function image(cv, type) {
+async function image(cv, type, S) {
   const out = (c, m) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(Error(t('pngfail'))), m, .95)); if (type === 'png') return out(cv, 'image/png');
-  const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, 0, 0); if (type === 'jpeg') return out(c, 'image/jpeg');
-  const k = 420 / Math.max(c.width, c.height), w = c.width * k, h = c.height * k, p = await (await import('./sheet.js')).newPDF(w, h); p.doc.addImage(c.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, w, h); return p.blob();
+  const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, 0, 0);
+  if (!S.area.local) { await useFont('instrument'); const px = Math.max(16, Math.round(Math.min(c.width, c.height) / 90)); g.font = `${px}px ${FACE('instrument')}, sans-serif`; g.textAlign = 'right'; g.fillStyle = GREY; g.fillText(sources(S), c.width - px, c.height - px, c.width - 2 * px); }
+  if (type === 'jpeg') return out(c, 'image/jpeg');
+  const k = 420 / Math.max(c.width, c.height), w = c.width * k, h = c.height * k, p = await newPDF(w, h); p.doc.addImage(c.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, w, h); return p.blob();
 }
 
 async function satellite(cv, a) {
   cv.width = Math.round(336 * a.w / a.size); cv.height = Math.round(336 * a.h / a.size); cv.style.aspectRatio = a.w / a.h; const H = a.h / a.M;
   const g = cv.getContext('2d'), N = cv.width, s = a.w / a.M, z = Math.min(14, Math.ceil(Math.log2(N / 256 / s))), n = 2 ** z, x0 = (a.cx - s / 2) * n, y0 = (a.cy - H / 2) * n, w = s * n, k = N / w;
-  for (let y = Math.floor(y0); y < y0 + H * n; y++) for (let x = Math.floor(x0); x < x0 + w; x++) { const i = new Image(); i.onload = () => g.drawImage(i, (x - x0) * k, (y - y0) * k, k + .5, k + .5); i.src = `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg`; }
+  for (let y = Math.floor(y0); y < y0 + H * n; y++) for (let x = Math.floor(x0); x < x0 + w; x++) { const i = new Image(); i.onload = () => { cv.closest('.ref')?.removeAttribute('hidden'); g.drawImage(i, (x - x0) * k, (y - y0) * k, k + .5, k + .5); }; i.src = `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg`; }
 }

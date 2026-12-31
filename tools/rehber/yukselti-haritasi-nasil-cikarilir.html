@@ -1,0 +1,34 @@
+<!-- giriş: Yükselti haritası için sahada ölçü almak gerekmez; açık yükseklik verisi çoğu analiz işine yeter. Önce hangi türü istediğine karar ver: eğrili harita mı, renk basamaklı harita mı? -->
+      <h2>İki tür yükselti haritası</h2>
+      <p><b>Eğrili harita</b> eş yükselti eğrilerinden oluşur, üstünde ölçü alınır ve çizim programına aktarılır. <b>Renk basamaklı harita</b> kotları renk aralıklarına böler; sunumda hızlı okunur ama kesin kot vermez. İkisi aynı veriden, sayısal yükseklik modelinden çıkar.</p>
+      <h2>Yöntem 1: TopoPick ile eğrili harita</h2>
+      <ol>
+        <li><a href="../../#harita">Haritayı aç</a> ve yer adını yazıp Enter’a bas.</li>
+        <li>Alanı çerçevele. Uzun kenar 300 m ile 8 km arasında olabilir. En ve boyu metre olarak da yazabilirsin.</li>
+        <li>Eğri aralığını otomatikte bırak ya da 5, 10, 25, 50, 100 m’den birini seç.</li>
+        <li>“Harita oluştur” düğmesine bas.</li>
+      </ol>
+      {{alan-secimi|TopoPick’te 3 kilometreye 2 kilometrelik alan çerçevesi ve ayar paneli|Alanı çerçeveyle ya da metre yazarak seçersin.}}
+      <p>Harita hazır olunca panelde alanın en düşük ve en yüksek kotu yazar. Bu iki sayı, yükselti analizinin ilk satırıdır: farkları arazinin toplam rölyefini verir.</p>
+      {{sonuc-paneli|Oluşan eğrili harita ve panelde 2.033 ile 2.532 metre arasındaki kot bilgisi|Uludağ örneğinde kotlar 2.033 m ile 2.532 m arasında; 10 m aralıkla 102 eğri çıktı.}}
+      <h2>Eğri aralığını nasıl seçmeli?</h2>
+      <p>Toplam rölyefi 10 ile 25 arasında bir sayıya bölmek iyi bir başlangıçtır. 60 m rölyefli bir kent parçasında 5 m, 500 m rölyefli bir yamaçta 25 m iyi okunur. Eğriler birbirine yapışıyorsa aralığı büyüt, haritada üç dört çizgi kalıyorsa küçült. 5 m’den sık eğri istersen 30 m hassasiyetli veri bunu taşımaz; onaylı halihazır harita bulman gerekir.</p>
+      <h2>Yöntem 2: QGIS ile renk basamaklı harita</h2>
+      <p>TopoPick kotlara göre boyanmış harita üretmez. Renk basamağı istiyorsan ücretsiz QGIS programını kullan:</p>
+      <ol>
+        <li>Alanın sayısal yükseklik modelini indir. SRTM ve Copernicus GLO-30 yaklaşık 30 m çözünürlüklü, ücretsiz kaynaklardır.</li>
+        <li>Dosyayı QGIS’e sürükle. Katmanı metre birimli bir koordinat sistemine, örneğin bölgenin UTM dilimine dönüştür.</li>
+        <li>Katman özelliklerinde görselleştirmeyi <b>Tek bantlı sahte renk</b> yap, basamak sınırlarını yuvarlak kotlara getir.</li>
+        <li>Altına aynı veriden gölgeli rölyef (hillshade) koyup renk katmanını biraz saydamlaştır. Biçimler belirginleşir.</li>
+      </ol>
+      <p>İki yöntemi birleştirebilirsin: renkleri QGIS’te hazırla, üstüne TopoPick’ten indirdiğin DXF eğrilerini koy.</p>
+      <h2>Yöntem 3: Eğrilerin arasını boyamak</h2>
+      <p>Tek paftalık iş için en kısa yol budur. Eğrili haritayı PDF olarak indir, Illustrator ya da benzeri bir programda aç ve ana eğrilerin arasını alçaktan yükseğe koyulaşan tek renkle doldur. Hangi rengin ne anlatacağını <a href="../topografya-haritasi-renkleri/">renk rehberinde</a> bulursun.</p>
+      <h2>Analize ne yazmalı?</h2>
+      <ul>
+        <li>En düşük ve en yüksek kot, aradaki fark</li>
+        <li>Arazinin hangi yöne alçaldığı</li>
+        <li>Düz ve dik bölgelerin alandaki payı; TopoPick’teki eğim haritası yüzdeleri verir</li>
+        <li>Verinin kaynağı ve hassasiyeti</li>
+      </ul>
+      <p>Örnek olarak <a href="../../harita/bursa/">Bursa</a> sayfasında 189 m’den 1.451 m’ye çıkan bir yamacı, <a href="../../harita/adana/">Adana</a> sayfasında baraj gölünden ovaya inen basamağı görebilirsin.</p>

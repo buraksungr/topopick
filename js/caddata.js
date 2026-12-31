@@ -1,5 +1,5 @@
 // DWG ve DXF'in ortak katman renkleri (AutoCAD renk numarası), renk ve kalınlık eşlemesi.
-export const LAYER_COLORS = { EGRI_ANA: 7, EGRI_ARA: 8, EGRI_YAZI: 7, BINA: 30, YOL: 9, SU: 5, SINIR: 7, YESIL: 92, YAZI: 7, ARAZI: 7, KESIT_BINA: 7, GORUNUS: 8, AGAC: 92, IZGARA: 8, KESIT_CIZGI: 1, VAZIYET: 8, PAFTA: 7 };
+export const LAYER_COLORS = { EGRI_ANA: 7, EGRI_ARA: 8, EGRI_YAZI: 7, BINA: 30, YOL: 9, SU: 5, SINIR: 7, YESIL: 92, YAZI: 7, ARAZI: 7, KESIT_BINA: 7, GORUNUS: 8, AGAC: 92, IZGARA: 8, KESIT_CIZGI: 1, VAZIYET: 8, PAFTA: 7, KAYNAK: 8 };
 
 // Standart 255 renk: 1-9 ana renkler, 10-249 ton çarkı (15°, beş parlaklık, iki doygunluk), 250-255 gri
 const BASE = ['', '#FF0000', '#FFFF00', '#00FF00', '#00FFFF', '#0000FF', '#FF00FF', '#000000', '#808080', '#C0C0C0'], GREY = ['#333333', '#505050', '#696969', '#828282', '#BEBEBE', '#FFFFFF'];

@@ -30,12 +30,16 @@
 <link rel="alternate" hreflang="it" href="https://topopick.com/it/">
 <link rel="alternate" hreflang="pt" href="https://topopick.com/pt/">
 <link rel="alternate" hreflang="x-default" href="https://topopick.com/en/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TopoPick","url":"https://topopick.com/it/","description":"Scarica gratis le curve di livello in DWG. Scegli un’area e ottieni la mappa topografica in DWG, PDF o modello 3D del terreno per SketchUp.","inLanguage":"it","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"JavaScript, WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://topopick.com/assets/paylasim.jpg"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://topopick.com/#site","name":"TopoPick","url":"https://topopick.com/","inLanguage":["tr","en","es","de","fr","it","pt"],"publisher":{"@id":"https://topopick.com/#org"}},{"@type":"Organization","@id":"https://topopick.com/#org","name":"TopoPick","url":"https://topopick.com/","logo":{"@type":"ImageObject","url":"https://topopick.com/assets/icon-512.png","width":512,"height":512},"sameAs":["https://github.com/buraksungr/topopick"]},{"@type":"WebApplication","name":"TopoPick","url":"https://topopick.com/it/","description":"Scarica gratis le curve di livello in DWG. Scegli un’area e ottieni la mappa topografica in DWG, PDF o modello 3D del terreno per SketchUp.","inLanguage":"it","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"JavaScript, WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://topopick.com/assets/paylasim.jpg","publisher":{"@id":"https://topopick.com/#org"}}]}</script>
 <!-- /seo -->
 <meta name="theme-color" content="#F7F5F0">
-<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
-<link rel="icon" href="../assets/icon-192.png" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="../assets/icon-192.png">
+<!-- icons -->
+<link rel="icon" href="../favicon.ico?v=2" sizes="16x16 32x32 48x48">
+<link rel="icon" href="../assets/icon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="../assets/icon-192.png?v=2" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=2" sizes="180x180">
+<link rel="manifest" href="../site.webmanifest?v=2">
+<!-- /icons -->
 <link rel="preload" href="../assets/fonts/instrument-sans-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/style.css">
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/","pbf":"../vendor/mvt/pbf.js","@mapbox/vector-tile":"../vendor/mvt/vector-tile.js","@mapbox/point-geometry":"../vendor/mvt/point-geometry.js"}}</script>
@@ -105,20 +109,22 @@
       <h2>Il tuo sito ti aspetta. Crea la mappa.</h2>
       <button class="btn btn-dark" data-open><span>Crea la tua mappa</span> <span class="arrow" aria-hidden="true">→</span></button>
     </section>
+    <!-- topo --><section class="topo"><div><span class="tag">[ 05 / Carta topografica ]</span><h2>Che cos’è una carta topografica?</h2><p>Una carta topografica mostra la forma e l’altezza del terreno su un foglio piano. Lo fa con le curve di livello, dette anche isoipse: ogni curva unisce punti alla stessa quota sul livello del mare.</p><p>Dove le curve di livello si avvicinano il pendio è ripido; dove si allontanano il terreno è dolce. Curve chiuse una dentro l’altra indicano di solito un’altura. Una mappa altimetrica dà la stessa informazione con fasce di colore: distingue subito alto e basso, ma per misurare servono le curve.</p><p>TopoPick disegna le curve dell’area scelta a partire dai dati altimetrici. Le scarichi in PDF in scala, DWG a layer o modello SketchUp.</p></div><div><h3>Domande frequenti</h3><dl><dt>TopoPick è gratuito?</dt><dd>Sì. Non ci sono registrazione, pagamento o limiti di download.</dd><dt>Quale equidistanza scelgo?</dt><dd>In pianura 5 m si leggono bene quasi sempre, in un quartiere in pendenza 10 m, in montagna 25 o 50 m. L’impostazione automatica decide in base al dislivello dell’area.</dd><dt>Come porto le curve di livello in AutoCAD?</dt><dd>Crea la mappa, scegli Scarica e poi DWG. Curve, edifici, strade e testi arrivano su layer separati, in metri, e ogni curva è alla propria quota.</dd><dt>Quanto è precisa la mappa?</dt><dd>Le quote hanno una precisione di circa 30 m. Bastano per concept, analisi e plastici. Per permessi e progetti esecutivi serve un rilievo approvato.</dd><dt>La pianta che carico viene inviata da qualche parte?</dt><dd>No. La pianta si apre nel browser e non lascia il tuo dispositivo.</dd></dl></div></section><!-- /topo -->
         <footer>
+      <!-- fnav --><p class="f-nav"><a href="../it/about/">Informazioni</a> <a href="../it/privacy/">Privacy</a> <a href="https://github.com/buraksungr/topopick/issues">Contatti (GitHub)</a></p><!-- /fnav -->
       <p>Le quote hanno una precisione di circa 30 m e non sostituiscono un rilievo ufficiale. Per i progetti esecutivi usa un rilievo approvato.</p>
-      <p>Quote: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen/AWS), SRTM e GMTED2010 (USGS), ETOPO1 (NOAA). Mappa: <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, dati <a href="https://www.openstreetmap.org/copyright">© collaboratori di OpenStreetMap</a>. Satellite: <a href="https://cloudless.eox.at">EOxCloudless</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017). Ricerca: <a href="https://photon.komoot.io">Photon</a>.</p>
+      <p>Quote: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen/AWS), SRTM e GMTED2010 (USGS), ETOPO1 (NOAA). Mappa: <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, dati <a href="https://www.openstreetmap.org/copyright">© collaboratori di OpenStreetMap</a>. Satellite: <a href="https://www.esri.com">Esri</a> World Imagery (Powered by Esri. Source: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community), <a href="https://cloudless.eox.at">EOxCloudless</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017). Ricerca: <a href="https://photon.komoot.io">Photon</a>. Servizi di riserva: <a href="https://mapterhorn.com/attribution">© Mapterhorn</a> (quote), <a href="https://nominatim.org">Nominatim</a> (ricerca).</p>
     </footer>
   </div>
 </main>
 
-<div id="app" hidden>
+<div id="app" role="region" aria-label="TopoPick" hidden>
   <div id="map"></div>
   <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b data-h="n"></b><b data-h="s"></b><b data-h="w"></b><b data-h="e"></b><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b><span id="frame-size"></span></div>
   <button id="back" class="btn btn-s"><span class="arrow" aria-hidden="true">←</span> <span>Indietro</span></button>
   <form id="search" role="search"><input type="search" placeholder="Cerca: città, quartiere, monte" aria-label="Cerca un luogo" autocomplete="off" enterkeyhint="search"><button aria-label="Cerca"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg></button><ul id="results" hidden></ul></form>
   <div id="base" class="seg" role="group" aria-label="Tipo di mappa"><button data-base="line" aria-pressed="true">Linee</button><button data-base="sat" aria-pressed="false">Satellite</button></div>
-  <aside id="panel" aria-live="polite"></aside>
+  <aside id="panel" aria-live="polite" aria-label="Area"></aside>
 </div>
 <div id="plan" class="plan" hidden></div>
 <div id="view3d" hidden></div>

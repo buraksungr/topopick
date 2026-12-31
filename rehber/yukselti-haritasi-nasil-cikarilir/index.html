@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<script>if (location.protocol === 'http:' && location.hostname === 'topopick.com') location.replace('https:' + location.href.slice(5));</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yükselti Haritası Nasıl Çıkarılır? 3 Yöntem | TopoPick</title>
+<meta name="description" content="Bir alanın yükselti haritasını ücretsiz çıkarmanın üç yolu: TopoPick ile eğrili harita, QGIS ile renk basamakları, eğrilerin arasını boyamak.">
+<link rel="canonical" href="https://topopick.com/rehber/yukselti-haritasi-nasil-cikarilir/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="TopoPick">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://topopick.com/rehber/yukselti-haritasi-nasil-cikarilir/">
+<meta property="og:title" content="Yükselti Haritası Nasıl Çıkarılır? 3 Yöntem | TopoPick">
+<meta property="og:description" content="Bir alanın yükselti haritasını ücretsiz çıkarmanın üç yolu: TopoPick ile eğrili harita, QGIS ile renk basamakları, eğrilerin arasını boyamak.">
+<meta property="og:image" content="https://topopick.com/assets/rehber/sonuc-paneli.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Yükselti Haritası Nasıl Çıkarılır? 3 Yöntem | TopoPick">
+<meta name="twitter:description" content="Bir alanın yükselti haritasını ücretsiz çıkarmanın üç yolu: TopoPick ile eğrili harita, QGIS ile renk basamakları, eğrilerin arasını boyamak.">
+<meta name="twitter:image" content="https://topopick.com/assets/rehber/sonuc-paneli.webp">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"Yükselti haritası nasıl çıkarılır?","description":"Bir alanın yükselti haritasını ücretsiz çıkarmanın üç yolu: TopoPick ile eğrili harita, QGIS ile renk basamakları, eğrilerin arasını boyamak.","inLanguage":"tr","mainEntityOfPage":"https://topopick.com/rehber/yukselti-haritasi-nasil-cikarilir/","image":"https://topopick.com/assets/rehber/sonuc-paneli.webp","datePublished":"2026-12-31","dateModified":"2026-12-31","author":{"@type":"Organization","@id":"https://topopick.com/#org","name":"TopoPick","url":"https://topopick.com/","logo":{"@type":"ImageObject","url":"https://topopick.com/assets/icon-512.png","width":512,"height":512},"sameAs":["https://github.com/buraksungr/topopick"]},"publisher":{"@type":"Organization","@id":"https://topopick.com/#org","name":"TopoPick","url":"https://topopick.com/","logo":{"@type":"ImageObject","url":"https://topopick.com/assets/icon-512.png","width":512,"height":512},"sameAs":["https://github.com/buraksungr/topopick"]}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"TopoPick","item":"https://topopick.com/"},{"@type":"ListItem","position":2,"name":"Yükselti haritası nasıl çıkarılır?","item":"https://topopick.com/rehber/yukselti-haritasi-nasil-cikarilir/"}]}]}</script>
+<meta name="theme-color" content="#F7F5F0">
+
+<link rel="icon" href="../../favicon.ico?v=2" sizes="16x16 32x32 48x48">
+<link rel="icon" href="../../assets/icon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="../../assets/icon-192.png?v=2" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=2" sizes="180x180">
+<link rel="manifest" href="../../site.webmanifest?v=2">
+
+<link rel="stylesheet" href="../../css/style.css">
+<script type="module">import { startBackground } from '../../js/bg.js'; startBackground(document.querySelector('#bg'));</script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<header class="g-top"><a href="../../" lang="en">TOPOPICK</a><a class="btn" href="../../#harita">Haritayı aç <span class="arrow" aria-hidden="true">→</span></a></header>
+<main class="frame">
+  <article>
+    <header class="g-head"><span class="tag">[ Rehber ]</span><h1>Yükselti haritası nasıl çıkarılır?</h1><p>Yükselti haritası için sahada ölçü almak gerekmez; açık yükseklik verisi çoğu analiz işine yeter. Önce hangi türü istediğine karar ver: eğrili harita mı, renk basamaklı harita mı?</p></header>
+    <div class="prose">
+      <h2>İki tür yükselti haritası</h2>
+      <p><b>Eğrili harita</b> eş yükselti eğrilerinden oluşur, üstünde ölçü alınır ve çizim programına aktarılır. <b>Renk basamaklı harita</b> kotları renk aralıklarına böler; sunumda hızlı okunur ama kesin kot vermez. İkisi aynı veriden, sayısal yükseklik modelinden çıkar.</p>
+      <h2>Yöntem 1: TopoPick ile eğrili harita</h2>
+      <ol>
+        <li><a href="../../#harita">Haritayı aç</a> ve yer adını yazıp Enter’a bas.</li>
+        <li>Alanı çerçevele. Uzun kenar 300 m ile 8 km arasında olabilir. En ve boyu metre olarak da yazabilirsin.</li>
+        <li>Eğri aralığını otomatikte bırak ya da 5, 10, 25, 50, 100 m’den birini seç.</li>
+        <li>“Harita oluştur” düğmesine bas.</li>
+      </ol>
+      <figure><img src="../../assets/rehber/alan-secimi.webp" width="1200" height="750" alt="TopoPick’te 3 kilometreye 2 kilometrelik alan çerçevesi ve ayar paneli" loading="lazy" decoding="async"><figcaption>Alanı çerçeveyle ya da metre yazarak seçersin.</figcaption></figure>
+      <p>Harita hazır olunca panelde alanın en düşük ve en yüksek kotu yazar. Bu iki sayı, yükselti analizinin ilk satırıdır: farkları arazinin toplam rölyefini verir.</p>
+      <figure><img src="../../assets/rehber/sonuc-paneli.webp" width="1200" height="750" alt="Oluşan eğrili harita ve panelde 2.033 ile 2.532 metre arasındaki kot bilgisi" loading="lazy" decoding="async"><figcaption>Uludağ örneğinde kotlar 2.033 m ile 2.532 m arasında; 10 m aralıkla 102 eğri çıktı.</figcaption></figure>
+      <h2>Eğri aralığını nasıl seçmeli?</h2>
+      <p>Toplam rölyefi 10 ile 25 arasında bir sayıya bölmek iyi bir başlangıçtır. 60 m rölyefli bir kent parçasında 5 m, 500 m rölyefli bir yamaçta 25 m iyi okunur. Eğriler birbirine yapışıyorsa aralığı büyüt, haritada üç dört çizgi kalıyorsa küçült. 5 m’den sık eğri istersen 30 m hassasiyetli veri bunu taşımaz; onaylı halihazır harita bulman gerekir.</p>
+      <h2>Yöntem 2: QGIS ile renk basamaklı harita</h2>
+      <p>TopoPick kotlara göre boyanmış harita üretmez. Renk basamağı istiyorsan ücretsiz QGIS programını kullan:</p>
+      <ol>
+        <li>Alanın sayısal yükseklik modelini indir. SRTM ve Copernicus GLO-30 yaklaşık 30 m çözünürlüklü, ücretsiz kaynaklardır.</li>
+        <li>Dosyayı QGIS’e sürükle. Katmanı metre birimli bir koordinat sistemine, örneğin bölgenin UTM dilimine dönüştür.</li>
+        <li>Katman özelliklerinde görselleştirmeyi <b>Tek bantlı sahte renk</b> yap, basamak sınırlarını yuvarlak kotlara getir.</li>
+        <li>Altına aynı veriden gölgeli rölyef (hillshade) koyup renk katmanını biraz saydamlaştır. Biçimler belirginleşir.</li>
+      </ol>
+      <p>İki yöntemi birleştirebilirsin: renkleri QGIS’te hazırla, üstüne TopoPick’ten indirdiğin DXF eğrilerini koy.</p>
+      <h2>Yöntem 3: Eğrilerin arasını boyamak</h2>
+      <p>Tek paftalık iş için en kısa yol budur. Eğrili haritayı PDF olarak indir, Illustrator ya da benzeri bir programda aç ve ana eğrilerin arasını alçaktan yükseğe koyulaşan tek renkle doldur. Hangi rengin ne anlatacağını <a href="../topografya-haritasi-renkleri/">renk rehberinde</a> bulursun.</p>
+      <h2>Analize ne yazmalı?</h2>
+      <ul>
+        <li>En düşük ve en yüksek kot, aradaki fark</li>
+        <li>Arazinin hangi yöne alçaldığı</li>
+        <li>Düz ve dik bölgelerin alandaki payı; TopoPick’teki eğim haritası yüzdeleri verir</li>
+        <li>Verinin kaynağı ve hassasiyeti</li>
+      </ul>
+      <p>Örnek olarak <a href="../../harita/bursa/">Bursa</a> sayfasında 189 m’den 1.451 m’ye çıkan bir yamacı, <a href="../../harita/adana/">Adana</a> sayfasında baraj gölünden ovaya inen basamağı görebilirsin.</p>
+    </div>
+  </article>
+  <section class="cta"><h2>Alanını seç, dosyanı indir.</h2><a class="btn btn-dark" href="../../#harita">Topografyanı oluştur <span class="arrow" aria-hidden="true">→</span></a></section>
+  <nav class="guides" aria-labelledby="rehber"><span class="tag" id="rehber">[ Öbür rehberler ]</span><ul><li><a href="../../rehber/haritadan-dwg-nasil-alinir/">Haritadan DWG nasıl alınır</a></li><li><a href="../../rehber/topografya-maketi-nasil-yapilir/">Topografya maketi nasıl yapılır</a></li><li><a href="../../rehber/sketchup-topografya-nasil-yapilir/">SketchUp’ta topografya nasıl yapılır</a></li><li><a href="../../rehber/topografya-haritasi-nasil-okunur/">Topografya haritası nedir, nasıl okunur?</a></li><li><a href="../../rehber/topografya-haritasi-renkleri/">Topografya haritası renkleri ne anlama gelir?</a></li><li><a href="../../rehber/autocad-es-yukselti-egrisi-aktarma/">AutoCAD’e eş yükselti eğrisi nasıl aktarılır?</a></li></ul></nav>
+  <nav class="guides iller" aria-labelledby="iller"><span class="tag" id="iller">[ İllerin topografya haritaları ]</span><ul><li><a href="../../harita/istanbul/">İstanbul</a></li><li><a href="../../harita/ankara/">Ankara</a></li><li><a href="../../harita/izmir/">İzmir</a></li><li><a href="../../harita/bursa/">Bursa</a></li><li><a href="../../harita/antalya/">Antalya</a></li><li><a href="../../harita/konya/">Konya</a></li><li><a href="../../harita/adana/">Adana</a></li><li><a href="../../harita/gaziantep/">Gaziantep</a></li><li><a href="../../harita/trabzon/">Trabzon</a></li><li><a href="../../harita/eskisehir/">Eskişehir</a></li></ul></nav>
+  <footer><p class="f-nav"><a href="../../hakkinda/">Hakkında</a> <a href="../../gizlilik/">Gizlilik</a> <a href="https://github.com/buraksungr/topopick/issues">İletişim (GitHub)</a></p><p>Harita verisi: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları, © OpenMapTiles; yükseklik: Terrain Tiles, USGS, NOAA.</p></footer>
+</main>
+</body>
+</html>

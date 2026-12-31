@@ -2,9 +2,30 @@
 import { localToUTM } from './geo.js';
 import { cadText } from './dwg.js';
 import { LAYER_COLORS, aciOf, aciRGB, lineweight } from './caddata.js';
+import { credits } from './sheet.js';
 import { mix, mapTexts, defaults, fontCSS } from './stil.js';
 
 const COLORS = { ...LAYER_COLORS, KES: 1, HIZA: 5, NUMARA: 3, TABAKA: 8 };
+
+/** Su ve yeşil alan sınırları karo karo gelir. Karo sınırındaki yapay kenarları atar, komşu karolardaki parçaları uç uca ekler.
+ * Dönen: {pts, closed} */
+export function outlines(area, list) {
+  const T = area.M / 2 ** 14, tol = T / 4096 * 5, near = (v, o) => { const k = (v - o) / T; return Math.abs(k - Math.round(k)) * T < tol ? Math.round(k) : null; }, ox = -area.cx * area.M, oy = area.cy * area.M;
+  const seam = (a, b) => { const x = near(a[0], ox), y = near(a[1], oy); return (x !== null && x === near(b[0], ox) && Math.abs(a[0] - b[0]) < tol) || (y !== null && y === near(b[1], oy) && Math.abs(a[1] - b[1]) < tol); };
+  const out = [], open = [];
+  for (const f of list) for (const r of f.rings) {
+    const n = r.length, cut = r.map((p, i) => seam(p, r[(i + 1) % n])), at = cut.indexOf(true); if (at < 0) { out.push({ pts: r, closed: true }); continue; }
+    let c = null; for (let k = 1; k <= n; k++) { const i = (at + k) % n; if (cut[i]) { if (c) { c.push(r[i]); open.push(c); c = null; } } else (c ||= []).push(r[i]); }
+  }
+  while (open.length) { // parçaların yönü aynıdır: bir parçanın sonu, komşusunun başına bağlanır
+    let c = open.pop(); for (;;) {
+      const [x, y] = c.at(-1), d = q => Math.hypot(q[0][0] - x, q[0][1] - y); let best = d(c), k = -1; if (c.length < 3) best = Infinity; open.forEach((q, i) => { if (d(q) < best) { best = d(q); k = i; } });
+      if (best > tol * 2) { const back = open.findIndex(q => Math.hypot(q.at(-1)[0] - c[0][0], q.at(-1)[1] - c[0][1]) <= tol * 2); if (back < 0) { out.push({ pts: c, closed: false }); break; } c = [...open.splice(back, 1)[0], ...c]; continue; }
+      if (k < 0) { out.push({ pts: c, closed: true }); break; } c = [...c, ...open.splice(k, 1)[0]];
+    }
+  }
+  return out;
+}
 
 /** Eğriler, binalar, yollar, yazılar: UTM metre koordinatlı, her tür ayrı katmanda. Kapalı katman hiç yazılmaz.
  * Görünüm varsayılansa renk ve kalınlık katmandan gelir; değiştirildiyse çizginin kendisine yazılır. */
@@ -13,8 +34,8 @@ export function mapEntities(S, st = defaults()) {
   out.push({ type: 'pl', layer: 'SINIR', closed: true, pts: [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(U) });
   if (base.on && osm) {
     const tone = layer => base.op < 1 ? { color: mix(aciRGB(LAYER_COLORS[layer]), base.op) } : {}, add = (layer, o) => out.push({ type: 'pl', layer, ...tone(layer), ...o });
-    for (const f of osm.green) for (const r of f.rings) add('YESIL', { closed: true, pts: r.map(U) });
-    for (const f of osm.water) for (const r of f.rings) add('SU', { closed: true, pts: r.map(U) });
+    for (const kind of new Set(osm.green.map(f => f.kind))) for (const r of outlines(area, osm.green.filter(f => f.kind === kind))) add('YESIL', { closed: r.closed, pts: r.pts.map(U) });
+    for (const r of outlines(area, osm.water)) add('SU', { closed: r.closed, pts: r.pts.map(U) });
     for (const w of osm.waterways) add('SU', { pts: w.pts.map(U) });
     for (const r of osm.roads) add('YOL', { pts: r.pts.map(U) });
     for (const b of osm.buildings) { const z = +dem.sample(...b.rings[0][0]).toFixed(2); for (const r of b.rings) add('BINA', { closed: true, z, pts: r.map(U) }); }
@@ -24,12 +45,15 @@ export function mapEntities(S, st = defaults()) {
     for (const c of contours) { const layer = c.index ? 'EGRI_ANA' : 'EGRI_ARA'; out.push({ type: 'pl', layer, pts: c.pts.map(U), z: c.z, closed: c.closed, ...(custom && { color: mix(lines.color || aciRGB(LAYER_COLORS[layer]), lines.op) }), ...(lines.w !== 1 && { lw: (c.index ? .3 : .15) * lines.w }) }); }
   }
   for (const m of mapTexts(S, st)) { const p = U([m.sx, m.sy]); out.push({ type: 'text', layer: m.kot ? 'EGRI_YAZI' : 'YAZI', x: p[0], y: p[1], z: m.z, h: m.pt * .3528 * .7 * u, rot: m.rot, text: m.text, ...(labels.color && { color: labels.color }) }); }
+  // kaynakların atfı çerçevenin altında, kendi katmanında
+  const h = 1.6 * u, n = Math.max(40, Math.floor(area.w / (h * .72))), L = []; for (const w of credits(S).split(' ')) L.length && (L.at(-1) + ' ' + w).length <= n ? L.push(L.pop() + ' ' + w) : L.push(w);
+  L.forEach((text, i) => { const p = U([-hw, -hh - h * (2.2 + i * 1.7)]); out.push({ type: 'text', layer: 'KAYNAK', x: p[0], y: p[1], h, text }); });
   return out;
 }
 
 /** Varlıkları önizleme tuvaline çizer: kâğıtta, dosyadaki renk ve kalınlıkla. Yazı boyu büyük harf yüksekliğidir */
 export function drawEntities(cv, list, { font, bold }, W, H) {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const e of list) if (e.pts) for (const [x, y] of e.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const e of list) for (const [x, y] of e.pts || (e.layer === 'KAYNAK' ? [[e.x, e.y - e.h]] : [])) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const k = Math.min(W / (x1 - x0), H / (y1 - y0)) * .96, X = x => W / 2 + (x - (x0 + x1) / 2) * k, Y = y => H / 2 - (y - (y0 + y1) / 2) * k, mm = Math.max(W, H) / 297;
   cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H); g.lineJoin = 'round';
   for (const e of list) {

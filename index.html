@@ -30,12 +30,16 @@
 <link rel="alternate" hreflang="it" href="https://topopick.com/it/">
 <link rel="alternate" hreflang="pt" href="https://topopick.com/pt/">
 <link rel="alternate" hreflang="x-default" href="https://topopick.com/en/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TopoPick","url":"https://topopick.com/","description":"Haritadan DWG alma, eş yükselti eğrisi çıkarma ve 3D arazi modeli tek yerde. Alanı seç, topografya haritanı ücretsiz indir.","inLanguage":"tr","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"JavaScript, WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://topopick.com/assets/paylasim.jpg"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://topopick.com/#site","name":"TopoPick","url":"https://topopick.com/","inLanguage":["tr","en","es","de","fr","it","pt"],"publisher":{"@id":"https://topopick.com/#org"}},{"@type":"Organization","@id":"https://topopick.com/#org","name":"TopoPick","url":"https://topopick.com/","logo":{"@type":"ImageObject","url":"https://topopick.com/assets/icon-512.png","width":512,"height":512},"sameAs":["https://github.com/buraksungr/topopick"]},{"@type":"WebApplication","name":"TopoPick","url":"https://topopick.com/","description":"Haritadan DWG alma, eş yükselti eğrisi çıkarma ve 3D arazi modeli tek yerde. Alanı seç, topografya haritanı ücretsiz indir.","inLanguage":"tr","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"JavaScript, WebGL","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://topopick.com/assets/paylasim.jpg","publisher":{"@id":"https://topopick.com/#org"}}]}</script>
 <!-- /seo -->
 <meta name="theme-color" content="#F7F5F0">
-<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="assets/icon-192.png">
+<!-- icons -->
+<link rel="icon" href="favicon.ico?v=2" sizes="16x16 32x32 48x48">
+<link rel="icon" href="assets/icon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="assets/icon-192.png?v=2" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2" sizes="180x180">
+<link rel="manifest" href="site.webmanifest?v=2">
+<!-- /icons -->
 <link rel="preload" href="assets/fonts/instrument-sans-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/","pbf":"./vendor/mvt/pbf.js","@mapbox/vector-tile":"./vendor/mvt/vector-tile.js","@mapbox/point-geometry":"./vendor/mvt/point-geometry.js"}}</script>
@@ -105,24 +109,30 @@
       <h2 data-i18n="h_cta">Alanın hazır, haritanı oluştur.</h2>
       <button class="btn btn-dark" data-open><span data-i18n="h_create">Topografyanı oluştur</span> <span class="arrow" aria-hidden="true">→</span></button>
     </section>
+    <!-- topo --><section class="topo"><div><span class="tag">[ 05 / Topografya haritası ]</span><h2>Topografya haritası nedir?</h2><p>Topografya haritası (topoğrafya haritası diye de yazılır), arazinin biçimini ve yüksekliğini düz bir kâğıtta anlatır. Bunu eş yükselti eğrileriyle yapar. İzohips de denen bu eğrilerin her biri, deniz seviyesinden aynı yükseklikteki noktaları birleştirir.</p><p>Eğriler sıklaştıkça yamaç dikleşir, aralandıkça arazi düzleşir. İç içe kapanan eğriler çoğunlukla bir tepeyi gösterir. Yükselti haritası aynı bilgiyi renk basamaklarıyla verir: ilk bakışta alçak ve yüksek yerleri ayırır, ama ölçü almak için eğriler gerekir.</p><p>TopoPick seçtiğin alanın eğrilerini yükseklik verisinden çizer. Harita ölçekli PDF, katmanlı DWG ya da SketchUp modeli olarak iner.</p></div><div><h3>Sık sorulan sorular</h3><dl><dt>TopoPick ücretsiz mi?</dt><dd>Evet. Üyelik, ödeme ve indirme sınırı yok.</dd><dt>İzohips ile eş yükselti eğrisi aynı şey mi?</dt><dd>Evet, ikisi de eşit yükseklikteki noktaları birleştiren çizginin adıdır. Mimarlık ve haritacılıkta kısaca “eğri” ya da “tesviye eğrisi” de denir.</dd><dt>Eğri aralığını kaç metre seçmeliyim?</dt><dd>Düz alanda 5 m, eğimli kent parçasında 10 m, dağlık alanda 25 ya da 50 m çoğunlukla okunaklıdır. Otomatik ayar, alandaki kot farkına bakarak seçer.</dd><dt>Harita ne kadar doğru?</dt><dd>Yükseklik verisi yaklaşık 30 m hassasiyetlidir. Konsept, analiz ve maket için uygundur. Ruhsat ve uygulama projesi için onaylı halihazır harita gerekir.</dd><dt>Yüklediğim plan bir yere gönderiliyor mu?</dt><dd>Hayır. Plan tarayıcında açılır ve cihazından çıkmaz.</dd></dl></div></section><!-- /topo -->
     <!-- tr --><nav class="guides" aria-labelledby="rehber">
-      <span class="tag" id="rehber">[ 05 / Rehberler ]</span>
-      <ul><!-- guides --><li><a href="rehber/haritadan-dwg-nasil-alinir/">Haritadan DWG nasıl alınır</a></li><li><a href="rehber/topografya-maketi-nasil-yapilir/">Topografya maketi nasıl yapılır</a></li><li><a href="rehber/sketchup-topografya-nasil-yapilir/">SketchUp’ta topografya nasıl yapılır</a></li><!-- /guides --></ul>
+      <span class="tag" id="rehber">[ 06 / Rehberler ]</span>
+      <ul><!-- guides --><li><a href="rehber/haritadan-dwg-nasil-alinir/">Haritadan DWG nasıl alınır</a></li><li><a href="rehber/topografya-maketi-nasil-yapilir/">Topografya maketi nasıl yapılır</a></li><li><a href="rehber/sketchup-topografya-nasil-yapilir/">SketchUp’ta topografya nasıl yapılır</a></li><li><a href="rehber/topografya-haritasi-nasil-okunur/">Topografya haritası nedir, nasıl okunur?</a></li><li><a href="rehber/topografya-haritasi-renkleri/">Topografya haritası renkleri ne anlama gelir?</a></li><li><a href="rehber/yukselti-haritasi-nasil-cikarilir/">Yükselti haritası nasıl çıkarılır?</a></li><li><a href="rehber/autocad-es-yukselti-egrisi-aktarma/">AutoCAD’e eş yükselti eğrisi nasıl aktarılır?</a></li><!-- /guides --></ul>
+    </nav>
+    <nav class="guides iller" aria-labelledby="iller">
+      <span class="tag" id="iller">[ 07 / İllerin topografya haritaları ]</span>
+      <ul><!-- iller --><li><a href="harita/istanbul/">İstanbul</a></li><li><a href="harita/ankara/">Ankara</a></li><li><a href="harita/izmir/">İzmir</a></li><li><a href="harita/bursa/">Bursa</a></li><li><a href="harita/antalya/">Antalya</a></li><li><a href="harita/konya/">Konya</a></li><li><a href="harita/adana/">Adana</a></li><li><a href="harita/gaziantep/">Gaziantep</a></li><li><a href="harita/trabzon/">Trabzon</a></li><li><a href="harita/eskisehir/">Eskişehir</a></li><!-- /iller --></ul>
     </nav><!-- /tr -->
     <footer>
+      <!-- fnav --><p class="f-nav"><a href="hakkinda/">Hakkında</a> <a href="gizlilik/">Gizlilik</a> <a href="https://github.com/buraksungr/topopick/issues">İletişim (GitHub)</a></p><!-- /fnav -->
       <p data-i18n="h_foot1">Yükseklik verisi yaklaşık 30 m hassasiyetlidir ve resmî ölçüm yerine geçmez. Uygulama projesi için onaylı halihazır harita kullan.</p>
-      <p data-i18n-html="h_foot2">Yükseklik: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen/AWS), SRTM ve GMTED2010 (USGS), ETOPO1 (NOAA). Harita: <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, veri <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap katkıcıları</a>. Uydu: <a href="https://cloudless.eox.at">EOxCloudless</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017). Arama: <a href="https://photon.komoot.io">Photon</a>.</p>
+      <p data-i18n-html="h_foot2">Yükseklik: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen/AWS), SRTM ve GMTED2010 (USGS), ETOPO1 (NOAA). Harita: <a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>, veri <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap katkıcıları</a>. Uydu: <a href="https://www.esri.com">Esri</a> World Imagery (Powered by Esri. Source: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community), <a href="https://cloudless.eox.at">EOxCloudless</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017). Arama: <a href="https://photon.komoot.io">Photon</a>. Yedek servisler: <a href="https://mapterhorn.com/attribution">© Mapterhorn</a> (yükseklik), <a href="https://nominatim.org">Nominatim</a> (arama).</p>
     </footer>
   </div>
 </main>
 
-<div id="app" hidden>
+<div id="app" role="region" aria-label="TopoPick" hidden>
   <div id="map"></div>
   <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b data-h="n"></b><b data-h="s"></b><b data-h="w"></b><b data-h="e"></b><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b><span id="frame-size"></span></div>
   <button id="back" class="btn btn-s"><span class="arrow" aria-hidden="true">←</span> <span data-i18n="back">Geri</span></button>
   <form id="search" role="search"><input type="search" placeholder="Yer ara: ilçe, mahalle, dağ" aria-label="Yer ara" data-i18n-at="placeholder:h_search,aria-label:h_searcha" autocomplete="off" enterkeyhint="search"><button aria-label="Ara" data-i18n-at="aria-label:h_go"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 5 5"/></svg></button><ul id="results" hidden></ul></form>
   <div id="base" class="seg" role="group" aria-label="Harita türü" data-i18n-at="aria-label:h_base"><button data-base="line" aria-pressed="true" data-i18n="h_line">Çizgili</button><button data-base="sat" aria-pressed="false" data-i18n="h_sat">Uydu</button></div>
-  <aside id="panel" aria-live="polite"></aside>
+  <aside id="panel" aria-live="polite" aria-label="Alan" data-i18n-at="aria-label:p_area"></aside>
 </div>
 <div id="plan" class="plan" hidden></div>
 <div id="view3d" hidden></div>

@@ -7,7 +7,7 @@ import { sheet, sheetFile, newCanvas, PAPERS } from './sheet.js';
 export const chips = (name, list, v) => `<div class="chips">${list.map(([k, n]) => `<label><input type="radio" name="${name}" value="${k}" ${String(k) === String(v) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>`;
 /** Pencere. controls: sağ sütunun HTML'i, bind(el, redraw): denetimleri bağlar, page(): {W,H,draw} ya da {render(cv,w,h)}, save(): dosyayı indirir */
 export function preview({ title, controls, bind, page, save, onclose }) {
-  const d = document.createElement('dialog'), from = document.activeElement; d.className = 'pv'; d.setAttribute('aria-label', title);
+  const d = document.createElement('dialog'), from = document.querySelector('[data-busy]') || document.activeElement; d.className = 'pv'; d.setAttribute('aria-label', title);
   d.innerHTML = `<div class="pv-view"><canvas role="img" aria-label="${title}"></canvas></div><div class="pv-side"><div class="p-title"><span>${title}</span><button type="button" data-close>${t('close')}</button></div><div class="pv-ctl">${controls}</div><button type="button" class="btn" data-save>${t('download')} <span class="arrow" aria-hidden="true">↓</span></button></div>`;
   document.body.append(d); d.showModal(); const view = d.querySelector('.pv-view'), $ = s => d.querySelector(s); let turn = 0, timer;
   async function draw() {
@@ -56,7 +56,7 @@ export function previewMap(S, { layout = 'map', slope = false, slopeData, locato
     },
     async save() {
       if (cad()) {
-        const e = await entities(), c = await import('./cad.js'), F = cadFont(o.inst); if (e.length < 2) throw Error(t('nocont'));
+        const e = await entities(), c = await import('./cad.js'), F = cadFont(o.inst); if (e.filter(x => x.layer !== 'KAYNAK').length < 2) throw Error(t('nocont'));
         return o.fmt === 'dwg' ? download((await import('./dwg.js')).writeDWG(e, F), fname(t('f_map'), 'dwg'), 'image/vnd.dwg') : download(c.writeDXF(e, F.file), fname(t('f_map'), 'dxf'), 'image/vnd.dxf');
       }
       await page(); await locP; download(await sheetFile(await page(), o.fmt, style.labels.font), fname(t(o.layout === 'pafta' ? 'f_sheet' : 'f_map'), o.fmt === 'jpeg' ? 'jpg' : o.fmt));
