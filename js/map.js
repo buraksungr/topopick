@@ -206,7 +206,9 @@ export function render(v) {
 }
 panel.addEventListener('click', e => { const g = e.target.closest('[data-go]')?.dataset.go; if (!g) return; if (g === 'new') { const a = S.area; S = null; paint(); asp = a.w / a.h; render('setup'); fit(a, a); putLink(); } else render(g); });
 
-export const fname = (what, ext) => `topopick-${what}-${S.area.lat.toFixed(4)}_${S.area.lng.toFixed(4)}.${ext}`;
+/** Konumu olmayan plan (S.area.local) dosya adında yüklenen planın adını taşır */
+export const fileName = ({ area: a }, what, ext) => `topopick-${what}-${a.local || `${a.lat.toFixed(4)}_${a.lng.toFixed(4)}`}.${ext}`;
+export const fname = (what, ext) => fileName(S, what, ext);
 export async function busy(b, fn) { if (b.disabled) return; b.disabled = true; try { await new Promise(r => setTimeout(r, 30)); await fn(); } catch (e) { console.error(e); toast(e.message || t('filefail')); } finally { b.disabled = false; } }
 /** İndirme önizlemesi: sade harita ya da hazır pafta */
 async function openPreview(layout, withSlope) {

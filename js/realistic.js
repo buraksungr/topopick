@@ -194,7 +194,7 @@ export class Realistic {
   clearTrees() { for (const { I } of this.meshes) { this.M.scene.remove(I); I.dispose(); } this.meshes = []; }
 
   /** Katman renkleri varsayılana göre çarpan olarak uygulanır; varsayılan renkte doku kendi rengindedir. */
-  tint(C, D) { const t = (u, k) => { const a = col(C[k].color), b = col(D[k].color); u.value.setRGB(a.r / b.r, a.g / b.g, a.b / b.b); }; t(this.G.uTint, 'zemin'); t(this.G.uTg, 'yesil'); t(this.G.uTs, 'su'); t(this.G.uTy, 'yol'); t(this.rU.uTint, 'yol'); t(this.bU.uTint, 'bina'); t(this.tU.uTint, 'agac'); const m = this.M.set.mono, c = col(m.color); this.bU.uMono.value.set(c.r, c.g, c.b, m.on ? 1 : 0); this.G.uEx.value = this.M.set.ex; }
+  tint(C, D) { const t = (u, k) => { const a = col(C[k].color), b = col(D[k].color); u.value.setRGB(a.r / b.r, a.g / b.g, a.b / b.b); }; t(this.G.uTint, 'zemin'); t(this.G.uTg, 'yesil'); t(this.G.uTs, 'su'); t(this.G.uTy, 'yol'); t(this.rU.uTint, 'yol'); t(this.bU.uTint, 'bina'); t(this.tU.uTint, 'agac'); const m = this.M.set.mono, c = col(m.color); this.bU.uMono.value.set(c.r, c.g, c.b, m.on ? 1 : 0); this.G.uEx.value = this.M.ex; }
 
   light(set) {
     const s = Math.sin(set.alt * RAD), k = Math.min(1, s / .6), U = this.U; this.sunC = new THREE.Color().setRGB(1, .7 + .23 * k, .42 + .4 * k); this.sunI = Math.PI * SUNR * (.62 + .38 * k);
@@ -210,7 +210,7 @@ export class Realistic {
   /** Su yansıması için sahnenin üstten rengi ve yüksekliği */
   top() {
     const M = this.M, S = M.S, { hw, hh } = S.area; this.G.uRefl.value = 0; if (!S.osm || !(S.osm.water.length + S.osm.waterways.length) || !M.colors.su.visible) return;
-    const N = M.mobile ? 512 : 1024, R = this.tops ||= [0, 1].map(i => new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, minFilter: i ? THREE.NearestFilter : THREE.LinearFilter, magFilter: i ? THREE.NearestFilter : THREE.LinearFilter })), zt = (S.dem.max - S.dem.min) * M.set.ex + 600, cam = this.ortho ||= new THREE.OrthographicCamera(-hw, hw, hh, -hh, 1, 1e5); cam.position.set(0, 0, zt); cam.updateMatrixWorld();
+    const N = M.mobile ? 512 : 1024, R = this.tops ||= [0, 1].map(i => new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, minFilter: i ? THREE.NearestFilter : THREE.LinearFilter, magFilter: i ? THREE.NearestFilter : THREE.LinearFilter })), zt = (S.dem.max - S.dem.min) * M.ex + 600, cam = this.ortho ||= new THREE.OrthographicCamera(-hw, hw, hh, -hh, 1, 1e5); cam.position.set(0, 0, zt); cam.updateMatrixWorld();
     const hide = [this.dome, M.plane, M.skirt, ...M.lines, M.draft].map(o => [o, o.visible]); for (const [o] of hide) o.visible = false; const { near, far } = this.fog; this.fog.near = 1e6; this.fog.far = 2e6; this.G.uTop.value = this.G.uTopZ.value = null;
     M.r.setRenderTarget(R[0]); M.r.render(M.scene, cam); M.scene.overrideMaterial = this.zMat; M.r.setRenderTarget(R[1]); M.r.render(M.scene, cam); M.scene.overrideMaterial = null;
     for (const [o, v] of hide) o.visible = v; Object.assign(this.fog, { near, far }); this.G.uTop.value = R[0].texture; this.G.uTopZ.value = R[1].texture; this.G.uRefl.value = 1;
