@@ -52,3 +52,11 @@ test('kot yazıları: sık, kenardan uzak, üst üste binmez', () => {
   assert.ok(S.filter(s => s.z === 100).length >= 10); assert.ok(S.every(s => s.z !== 110 && Math.abs(s.p[0]) < 480 && Math.abs(s.rot) <= Math.PI / 2 + 1e-9));
   for (const a of S) for (const b of S) if (a !== b) assert.ok(Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) >= 1000 / 13);
 });
+
+test('alan adı: CNAME ile aynı, eski adres kalmadı, http sayfası https adresine geçer', async () => {
+  const host = new URL(SITE).hostname; assert.equal(file('CNAME').trim(), host);
+  for (const [p, s] of Object.entries(await build())) { assert.ok(!s.includes('github.io'), p); if (!p.endsWith('.html')) continue;
+    const js = /<script>(if \(location\.protocol[^<]*)<\/script>/.exec(s)?.[1]; assert.ok(js && s.indexOf(js) < 400, p);
+    const go = u => { let to = null; const l = new URL(u); new Function('location', js)({ protocol: l.protocol, hostname: l.hostname, href: l.href, replace: x => to = x }); return to; };
+    assert.equal(go('http://' + host + '/en/#harita=38.6,34.8,1000x750,10'), 'https://' + host + '/en/#harita=38.6,34.8,1000x750,10'); assert.equal(go('https://' + host + '/'), null); assert.equal(go('http://localhost:4173/'), null); }
+});
