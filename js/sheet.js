@@ -6,6 +6,8 @@ export const INK = '#1A1A1A', ORANGE = '#E64A19', GREY = '#6B6963';
 const C = { green: '#EAE7DD', water: '#D9D6CD', road: '#B9B5AB', build: '#8A867D', minor: '#8A867D', major: INK };
 export const PRECISION = t('precision');
 export const SOURCES = t('sources');
+/** Çizimin altındaki kaynak ve hassasiyet yazısı; yüklenen planda veri kullanıcınındır */
+export const credits = S => S.area.local ? t('plancred') : PRECISION + ' ' + SOURCES + (S.plan ? ' ' + t('planadd') : '');
 export const PAPERS = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594] };
 const SCALES = [200, 250, 500, 750, 1000, 1250, 2000, 2500, 3000, 4000, 5000, 6000, 7500, 10000, 15000, 20000, 25000, 40000, 50000, 75000, 100000];
 export const fitScale = (meters, mm) => SCALES.find(s => meters * 1000 / s <= mm * 1.0005) || Math.ceil(meters * 1000 / mm / 1000) * 1000;
@@ -93,7 +95,7 @@ export function scaleBar(g, x, y, mPerMm, maxMm, s = 1, withNorth = true) {
   for (const i of [0, 1, 2, 4]) g.text(i === 4 ? num(nice * i) + ' m' : num(nice * i), x + i * w, y + 4.6 * s, { size: 6.5 * s, align: 'center' });
   if (withNorth) north(g, x + 4 * w + 8 * s, y + 1.4 * s, 6.5 * s); return 4 * w;
 }
-const info = S => `${num(S.area.lat, 5)}° ${t('N')}  ${num(S.area.lng, 5)}° ${t('E')}`, dims = S => `${num(S.area.w)} × ${num(S.area.h)} m`;
+const info = S => S.area.local ? '' : `${num(S.area.lat, 5)}° ${t('N')}  ${num(S.area.lng, 5)}° ${t('E')}`, dims = S => `${num(S.area.w)} × ${num(S.area.h)} m`;
 const boxScale = (S, w, h) => Math.max(fitScale(S.area.w, w), fitScale(S.area.h, h));
 
 /** Sade harita: ölçekli çizim, altında ölçek ve bilgi */
@@ -101,8 +103,8 @@ function simple(g, S, W, H, { st, slope }) {
   const u = Math.min(W, H) / 210, m = 10, top = 24 * u, foot = 40 * u, sc = boxScale(S, W - 2 * m, H - top - foot), k = 1000 / sc, mw = S.area.w * k, mh = S.area.h * k, x = (W - mw) / 2;
   g.text('TOPOPICK', m, 16 * u, { size: 15 * u, bold: true }); g.text(`1:${num(sc)}`, W - m, 16 * u, { size: 15 * u, bold: true, align: 'right' });
   const y = top + (H - top - foot - mh) / 2; drawMap(g, S, x, y, k, { st, slope }); let b = H - foot + 8 * u;
-  scaleBar(g, m + 1, b, sc / 1000, 100 * u, u); g.text(`${st.lines.on ? t('eq2', { i: S.interval, m: S.interval * 5 }) + '   ' : ''}`, m, b + 11.5 * u, { size: 8 * u }); g.text(`${info(S)}   ${dims(S)}`, m, b + 16 * u, { size: 8 * u });
-  g.text(PRECISION + ' ' + SOURCES, m, b + 22 * u, { size: 6 * u, color: GREY, max: W - 2 * m });
+  scaleBar(g, m + 1, b, sc / 1000, 100 * u, u, !S.area.local); g.text(`${st.lines.on ? t('eq2', { i: num(S.interval, 2), m: num(S.interval * 5, 2) }) + '   ' : ''}`, m, b + 11.5 * u, { size: 8 * u }); g.text(`${info(S)}   ${dims(S)}`.trim(), m, b + 16 * u, { size: 8 * u });
+  g.text(credits(S), m, b + 22 * u, { size: 6 * u, color: GREY, max: W - 2 * m });
 }
 /** Hazır pafta: çerçeve, harita ve sağda künye */
 function ready(g, S, W, H, { project, student, locator, slope, st }) {
@@ -113,9 +115,9 @@ function ready(g, S, W, H, { project, student, locator, slope, st }) {
   const x = colX + 6 * u, w = side - 12 * u; let y = m + 12 * u; const rule = () => { g.line([[colX, y], [W - m, y]], { w: .15 * u }); y += 7 * u; }, lab = s => { g.text(s, x, y, { size: 7 * u, color: ORANGE, bold: true }); y += 5 * u; };
   y += g.text((project || t('sheet_t')).toLocaleUpperCase(lang), x, y, { size: 19 * u, bold: true, max: w }) + 1 * u;
   if (student) { g.text(student, x, y, { size: 10 * u, fit: w }); y += 5 * u; } rule();
-  lab(t('location')); const L = w * .72; if (locator) g.image(locator, x, y, L, L); g.line([[x, y], [x + L, y], [x + L, y + L], [x, y + L]], { w: .15 * u, close: true }); y += L + 5 * u; rule();
+  if (!S.area.local) { lab(t('location')); const L = w * .72; if (locator) g.image(locator, x, y, L, L); g.line([[x, y], [x + L, y], [x + L, y + L], [x, y + L]], { w: .15 * u, close: true }); y += L + 5 * u; rule(); }
   const items = [], osm = st.base.on && S.osm, tone = c => mix(c, slope ? 1 : st.base.op);
-  if (st.lines.on) items.push(['line', lineLook(st, true, slope), t('major', { m: S.interval * 5 })], ['line', lineLook(st, false, slope), t('minor', { m: S.interval })]);
+  if (st.lines.on) items.push(['line', lineLook(st, true, slope), t('major', { m: num(S.interval * 5, 2) })], ['line', lineLook(st, false, slope), t('minor', { m: num(S.interval, 2) })]);
   if (osm) items.push(['box', tone(C.build), t('building')], ['box', tone(C.road), t('road')], ['box', tone(C.water), t('water')]); if (osm && !slope) items.push(['box', tone(C.green), t('green')]);
   if (slope && S.slope) SLOPES.forEach((c, i) => items.push(['box', c, t('slopeof', { n: t('s' + i), p: pct(S.slope.share[i], 1) })]));
   if (items.length) {
@@ -123,9 +125,9 @@ function ready(g, S, W, H, { project, student, locator, slope, st }) {
     items.forEach(([kind, c, n], i) => { const X = x + (i >= rows ? w * .5 : 0), Y = y + (i % rows) * 5.6 * u; if (kind === 'line') g.line([[X, Y - 1 * u], [X + 7 * u, Y - 1 * u]], { w: c.w * 1.4 * u, color: c.color }); else { const b = [[X, Y - 2.6 * u], [X + 7 * u, Y - 2.6 * u], [X + 7 * u, Y + .6 * u], [X, Y + .6 * u]]; g.fill([b], c); g.line(b, { w: .1 * u, close: true }); } g.text(n, X + 9 * u, Y, { size: 7 * u, fit: w / 2 - 10 * u }); });
     y += rows * 5.6 * u + 2 * u; rule();
   }
-  lab(t('scale')); g.text(`1:${num(sc)}`, x, y + 3 * u, { size: 16 * u, bold: true }); y += 10 * u; scaleBar(g, x + 1, y, sc / 1000, w * .95, u); y += 9 * u; rule();
-  for (const s of [info(S), dims(S), `WGS84 / UTM ${S.area.zone}${S.area.lat < 0 ? 'S' : 'N'}`, `${t('elev')} ${num(S.dem.min)} – ${num(S.dem.max)} m`, new Date().toLocaleDateString(locale)]) { g.text(s, x, y, { size: 7.5 * u, fit: w }); y += 4.2 * u; }
-  g.text(PRECISION + ' ' + SOURCES, x, H - m - 17 * u, { size: 5.4 * u, color: GREY, max: w });
+  lab(t('scale')); g.text(`1:${num(sc)}`, x, y + 3 * u, { size: 16 * u, bold: true }); y += 10 * u; scaleBar(g, x + 1, y, sc / 1000, w * .95, u, !S.area.local); y += 9 * u; rule();
+  for (const s of [...(S.area.local ? [dims(S)] : [info(S), dims(S), `WGS84 / UTM ${S.area.zone}${S.area.lat < 0 ? 'S' : 'N'}`]), `${t('elev')} ${num(S.dem.min)} – ${num(S.dem.max)} m`, new Date().toLocaleDateString(locale)]) { g.text(s, x, y, { size: 7.5 * u, fit: w }); y += 4.2 * u; }
+  g.text(credits(S), x, H - m - 17 * u, { size: 5.4 * u, color: GREY, max: w });
 }
 /** Kâğıt ölçüsü ve çizim. Önizleme, PDF ve JPEG aynı draw ile çizilir. opt: {layout: 'map'|'pafta', paper, st, slope, project, student, locator} */
 export function sheet(S, opt) {

@@ -14,6 +14,8 @@ export function makeArea(west, east, lat, ratio = 1) {
 
 /** Merkezi, eni ve boyu (metre) bilinen alan */
 export const areaAt = (lat, lng, w, h = w) => { const d = w / (C * Math.cos(lat / R2D)) * 180; return makeArea(lng - d, lng + d, lat, w / h); };
+/** Konumu olmayan alan (yüklenen plan): koordinatlar yereldir, sol alt köşe 0,0. name: dosya adında kullanılır */
+export const localArea = (w, h, name) => ({ ...areaAt(0, 0, w, h), local: name || 'plan' });
 export const MIN = 300, MAX = 8000, SIDE = 200; // uzun kenarın sınırları, SIDE kısa kenarın alt sınırı (metre)
 /** Alanın linkteki yazımı: #harita=enlem,boylam,kenar[,aralık]; kare değilse kenar yerine enxboy. Aralık varsa link hazır haritayı açar. */
 export const writeLink = (a, interval) => `#harita=${[a.lat.toFixed(6), a.lng.toFixed(6), Math.round(a.w) === Math.round(a.h) ? Math.round(a.w) : `${Math.round(a.w)}x${Math.round(a.h)}`, interval].filter(v => v != null).join(',')}`;
@@ -33,7 +35,7 @@ export function toUTM(lng, lat, zone) {
   const y = k0 * (m + N * Math.sqrt(t) * Math.sign(p || 1) * (A * A / 2 + (5 - t + 9 * cc + 4 * cc * cc) * A ** 4 / 24 + (61 - 58 * t + t * t + 600 * cc - 330 * ep) * A ** 6 / 720));
   return [x, lat < 0 ? y + 1e7 : y];
 }
-export const localToUTM = (area, x, y) => toUTM(...area.toLL(x, y), area.zone);
+export const localToUTM = (area, x, y) => area.local ? [x + area.hw, y + area.hh] : toUTM(...area.toLL(x, y), area.zone);
 
 const TERRAIN = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium';
 /** Alan için nx×ny yükseklik ızgarası. satır 0 = güney, sütun 0 = batı. */

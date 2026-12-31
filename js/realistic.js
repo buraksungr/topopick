@@ -91,7 +91,7 @@ const srgb = c => { const k = col(c); return `vec3(${[k.r, k.g, k.b].map(v => v.
 const GROUND = `
 vec2 wp=vWP.xy,muv=wp/uDim+.5;vec4 n1=nz(wp,1900.),n2=nz(wp.yx+33.,410.),n3=nz(mat2(.8,.6,-.6,.8)*wp,113.),n4=nz(mat2(.39,.92,-.92,.39)*wp,47.),n5=nz(mat2(.94,-.34,.34,.94)*wp,19.),n6=nz(mat2(.5,.866,-.866,.5)*wp,167.);
 vec3 mA=texture2D(uA,muv+(n3.rg-.5)*9./uDim).rgb,mB=texture2D(uB,muv).rgb;float road=smoothstep(.3,.7,mB.b),wat=smoothstep(.35,.65,texture2D(uA,muv).b)*(1.-road);
-vec3 gN=normalize(inverseTransformDirection(normalize(vNormal),viewMatrix));float sl=length(gN.xy)/max(gN.z,.15)/uEx;
+vec3 gN=normalize(inverseTransformDirection(normalize(vNormal),viewMatrix));float sl=length(gN.xy)/max(gN.z,.15)/max(uEx,.05);
 float rk=smoothstep(.55,.95,min(mA.r,mA.g)),fo=mA.r*(1.-rk),gr=mA.g*(1.-rk),field=smoothstep(.12,.3,mB.g)*(1.-max(fo,gr));
 vec3 dry=mix(${srgb('#B7A47C')},${srgb('#98945F')},smoothstep(.34,.66,n1.r*.45+n2.r*.35+n3.r*.2));dry=mix(dry,${srgb('#A48A66')},smoothstep(.5,.75,n2.g*.7+n3.g*.3)*.7);
 vec3 grs=mix(${srgb('#5C6A3A')},${srgb('#838656')},smoothstep(.3,.7,n2.r*.55+n3.g*.45));grs=mix(grs,${srgb('#A89A70')},smoothstep(.4,.66,n1.g*.4+n6.r*.35+n3.r*.25)*.85);grs=mix(grs,${srgb('#48552F')},smoothstep(.6,.78,n6.g*.55+n3.b*.45)*.7);
@@ -194,7 +194,7 @@ export class Realistic {
   clearTrees() { for (const { I } of this.meshes) { this.M.scene.remove(I); I.dispose(); } this.meshes = []; }
 
   /** Katman renkleri varsayılana göre çarpan olarak uygulanır; varsayılan renkte doku kendi rengindedir. */
-  tint(C, D) { const t = (u, k) => { const a = col(C[k].color), b = col(D[k].color); u.value.setRGB(a.r / b.r, a.g / b.g, a.b / b.b); }; t(this.G.uTint, 'zemin'); t(this.G.uTg, 'yesil'); t(this.G.uTs, 'su'); t(this.G.uTy, 'yol'); t(this.rU.uTint, 'yol'); t(this.bU.uTint, 'bina'); t(this.tU.uTint, 'agac'); const m = this.M.set.mono, c = col(m.color); this.bU.uMono.value.set(c.r, c.g, c.b, m.on ? 1 : 0); this.G.uEx.value = this.M.set.ex; }
+  tint(C, D) { const t = (u, k) => { const a = col(C[k].color), b = col(D[k].color); u.value.setRGB(a.r / b.r, a.g / b.g, a.b / b.b); }; t(this.G.uTint, 'zemin'); t(this.G.uTg, 'yesil'); t(this.G.uTs, 'su'); t(this.G.uTy, 'yol'); t(this.rU.uTint, 'yol'); t(this.bU.uTint, 'bina'); t(this.tU.uTint, 'agac'); const m = this.M.set.mono, c = col(m.color); this.bU.uMono.value.set(c.r, c.g, c.b, m.on ? 1 : 0); this.G.uEx.value = this.M.ex; }
 
   light(set) {
     const s = Math.sin(set.alt * RAD), k = Math.min(1, s / .6), U = this.U; this.sunC = new THREE.Color().setRGB(1, .7 + .23 * k, .42 + .4 * k); this.sunI = Math.PI * SUNR * (.62 + .38 * k);
@@ -210,7 +210,7 @@ export class Realistic {
   /** Su yansıması için sahnenin üstten rengi ve yüksekliği */
   top() {
     const M = this.M, S = M.S, { hw, hh } = S.area; this.G.uRefl.value = 0; if (!S.osm || !(S.osm.water.length + S.osm.waterways.length) || !M.colors.su.visible) return;
-    const N = M.mobile ? 512 : 1024, R = this.tops ||= [0, 1].map(i => new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, minFilter: i ? THREE.NearestFilter : THREE.LinearFilter, magFilter: i ? THREE.NearestFilter : THREE.LinearFilter })), zt = (S.dem.max - S.dem.min) * M.set.ex + 600, cam = this.ortho ||= new THREE.OrthographicCamera(-hw, hw, hh, -hh, 1, 1e5); cam.position.set(0, 0, zt); cam.updateMatrixWorld();
+    const N = M.mobile ? 512 : 1024, R = this.tops ||= [0, 1].map(i => new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, minFilter: i ? THREE.NearestFilter : THREE.LinearFilter, magFilter: i ? THREE.NearestFilter : THREE.LinearFilter })), zt = (S.dem.max - S.dem.min) * M.ex + 600, cam = this.ortho ||= new THREE.OrthographicCamera(-hw, hw, hh, -hh, 1, 1e5); cam.position.set(0, 0, zt); cam.updateMatrixWorld();
     const hide = [this.dome, M.plane, M.skirt, ...M.lines, M.draft].map(o => [o, o.visible]); for (const [o] of hide) o.visible = false; const { near, far } = this.fog; this.fog.near = 1e6; this.fog.far = 2e6; this.G.uTop.value = this.G.uTopZ.value = null;
     M.r.setRenderTarget(R[0]); M.r.render(M.scene, cam); M.scene.overrideMaterial = this.zMat; M.r.setRenderTarget(R[1]); M.r.render(M.scene, cam); M.scene.overrideMaterial = null;
     for (const [o, v] of hide) o.visible = v; Object.assign(this.fog, { near, far }); this.G.uTop.value = R[0].texture; this.G.uTopZ.value = R[1].texture; this.G.uRefl.value = 1;

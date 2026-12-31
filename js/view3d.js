@@ -1,45 +1,51 @@
 // 3D ekranı: ayarlar, bina/ağaç düzenleme, render ve .dae indirme.
 import { Model3D, LAYERS, DEFAULTS, seedTrees, treeSize, cleanRing } from './scene3d.js';
 import { toast, download } from './app.js';
-import { busy, fname } from './map.js';
+import { busy, fileName } from './map.js';
+import { insideCut, freeName } from './kesit3d.js';
 import { t, num, pct } from './i18n.js';
 const host = document.querySelector('#view3d'), KEY = 'tp-3d', FLOOR = 3;
 const load = () => { const d = DEFAULTS(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { if (s.v !== 2) { delete s.beyaz; delete s.suns; delete s.sun; delete s.shadow; } /* v2: beyaz maket ve ışık varsayılanları değişti */ for (const k of ['mode', 'shadow', 'taban', 'golge']) if (s[k] != null) d[k] = s[k]; if (typeof s.mono?.on === 'boolean' && /^#[0-9a-f]{6}$/i.test(s.mono.color)) d.mono = { on: s.mono.on, color: s.mono.color }; if (s.suns) Object.assign(d.suns, s.suns); else if (s.sun != null) d.suns.renkli = d.suns.beyaz = [s.sun, s.alt]; [d.sun, d.alt] = d.suns[d.mode]; for (const m of ['gercekci', 'renkli', 'beyaz']) for (const k of LAYERS) Object.assign(d[m][k], s[m]?.[k]); } } catch { /* bozuk kayıt: varsayılan */ } return d; };
 
 export async function open3D(S) {
-  const set = load(), save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...set, v: 2, ex: undefined })); } catch { /* kayıt kapalı */ } };
-  const rel = (S.dem.max - S.dem.min) / S.area.size; set.ex = S.ex3d ??= rel < .04 ? 2 : rel < .09 ? 1.5 : 1;
+  const fname = (what, ext) => fileName(S, what, ext);
+  const set = load(), save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...set, v: 2, ex: undefined, duz: undefined })); } catch { /* kayıt kapalı */ } };
+  const rel = (S.dem.max - S.dem.min) / S.area.size; set.ex = S.ex3d ??= S.setGap || S.area.local ? 1 : rel < .04 ? 2 : rel < .09 ? 1.5 : 1;
   const own = [S.area.w, S.area.h].map(v => Math.round(3840 * v / S.area.size / 2) * 2).join(',');
   S.model ||= { buildings: S.osm ? [...S.osm.buildings] : [], trees: seedTrees(S) }; const undo = [];
-  host.innerHTML = `<div class="top"><button class="btn" id="b3"><span class="arrow" aria-hidden="true">←</span> ${t('map')}</button><div class="seg" role="group" aria-label="${t('look')}"><button data-mode="gercekci">${t('m_real')}</button><button data-mode="renkli">${t('m_soft')}</button><button data-mode="beyaz">${t('m_white')}</button></div></div>
-  <details class="ref" ${innerWidth > 900 && innerHeight > 500 ? 'open' : ''}><summary>${t('satref')}</summary><canvas width="336" height="336"></canvas><p>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</p></details>
-  <div class="shot" aria-hidden="true"><span>${t('shot')}</span></div><div class="tip" hidden></div><div class="rub" hidden></div>${['a', 'm', 'b'].map(k => `<button class="cut cut-${k}" data-cut="${k}" hidden aria-label="${k === 'm' ? t('cutmove') : k === 'a' ? 'A' : 'A’'}">${k === 'a' ? 'A' : k === 'b' ? 'A’' : '✥'}</button>`).join('')}
+  host.innerHTML = `<div class="top"><button class="btn" id="b3"><span class="arrow" aria-hidden="true">←</span> ${t(S.area.local ? 'plan' : 'map')}</button><div class="seg" role="group" aria-label="${t('look')}"><button data-mode="gercekci">${t('m_real')}</button><button data-mode="renkli">${t('m_soft')}</button><button data-mode="beyaz">${t('m_white')}</button></div></div>
+  ${S.area.local ? '' : `<details class="ref" ${innerWidth > 900 && innerHeight > 500 ? 'open' : ''}><summary>${t('satref')}</summary><canvas width="336" height="336"></canvas><p>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</p></details>`}
+  <div class="shot" aria-hidden="true"><span>${t('shot')}</span></div><div class="tip" hidden></div><div class="rub" hidden></div><div id="marks"></div>
   <aside class="p3">
     <div class="p-title">${t('model3d')}</div>
+    <nav class="jump" aria-label="${t('menus')}">${[...(S.setGap ? [['arazi3', t('terrain')]] : []), ['kesit3', t('section')], ['isik3', t('light')], ['duzen3', t('edit')], ['katman3', t('layers')]].map(([k, n]) => `<button type="button" data-jump="${k}">${n}</button>`).join('')}</nav>
     <fieldset><legend>${t('rsize')}</legend><div class="rs"><select id="rs" aria-label="${t('rsize')}"><option value="${own}">${t('arearatio')}</option><option value="3840,2160">3840 × 2160</option><option value="3200,3200">3200 × 3200</option><option value="2400,3200">2400 × 3200</option><option value="6000,3375">6000 × 3375</option></select><button class="plain" id="dae">SketchUp .dae</button></div></fieldset>
     <button class="btn" id="kaydet" aria-expanded="false" aria-controls="save">${t('save')} <span class="arrow" aria-hidden="true">↓</span></button><div class="fmt" id="save" hidden><button data-img="png"><b>PNG</b><span>${t('png_s')}</span></button><button data-img="jpeg"><b>JPEG</b><span>${t('white_s')}</span></button><button data-img="pdf"><b>PDF</b><span>${t('white_s')}</span></button></div><p class="note" id="prog" hidden></p>
+    <label class="row chk"><input type="checkbox" id="topo" checked><span>${t('topo')}</span></label><p class="note" id="duzn" hidden>${t('flatnote')}</p>
     <div class="two"><label class="row chk"><input type="checkbox" id="egri"><span>${t('clines')}</span></label><label class="row chk"><input type="checkbox" id="taban"><span>${t('base')}</span></label></div>
-    <fieldset><legend>${t('camera')}</legend><div class="two"><button class="plain" data-view="kus">${t('v_kus')}</button><button class="plain" data-view="kirkbes">45°</button><button class="plain" data-view="alcak">${t('v_alcak')}</button><button class="plain" data-view="genel">${t('v_genel')}</button></div></fieldset>
-    <details id="kesit3"><summary>${t('sec3')}</summary><div>
-      <button class="plain" data-tool="kesit">${t('t_kesit')}</button><div class="two" id="cutb" hidden><button class="plain" id="cutf">${t('flip')}</button><button class="plain" id="cutx">${t('cutdel')}</button></div>
+    ${S.setGap ? `<details id="arazi3" open><summary>${t('terrain')}</summary><div>${S.gapControl()}</div></details>` : ''}
+    <details id="kesit3" open><summary>${t('section')}</summary><div>
+      <button class="btn kes" data-tool="kesit">${t('t_kesit')} <span class="arrow" aria-hidden="true">+</span></button><ul id="cutl"></ul>
       <button class="btn" id="cutp" hidden>${t('cutsheet')} <span class="arrow" aria-hidden="true">→</span></button><p class="note">${t('cutnote')}</p></div></details>
-    <details open><summary>${t('light')}</summary><div>
+    <fieldset><legend>${t('camera')}</legend><div class="two"><button class="plain" data-view="kus">${t('v_kus')}</button><button class="plain" data-view="kirkbes">45°</button><button class="plain" data-view="alcak">${t('v_alcak')}</button><button class="plain" data-view="genel">${t('v_genel')}</button></div></fieldset>
+    <details id="isik3" open><summary>${t('light')}</summary><div>
       <label class="row chk"><input type="checkbox" id="golge"><span>${t('shadows')}</span></label>
       ${[['sun', t('sun'), 0, 359, 1], ['alt', t('alt'), 8, 85, 1], ['shadow', t('shadow'), 0, 100, 1], ['ex', t('vex'), 1, 4, .1], ['az', t('rot'), 0, 359, 1], ['tilt', t('tilt'), 3, 89, 1]].map(([k, n, a, b, s]) => `<label class="row sl"><span>${n}</span><input type="range" data-r="${k}" min="${a}" max="${b}" step="${s}"><output></output></label>`).join('')}</div></details>
-    <details><summary>${t('edit')}</summary><div>
+    <details id="duzen3" open><summary>${t('edit')}</summary><div>
       <div class="two"><button class="plain" data-tool="sec">${t('t_sec')}</button><button class="plain" data-tool="kutu">${t('t_kutu')}</button><button class="plain" data-tool="bina">${t('t_bina')}</button><button class="plain" data-tool="agac">${t('t_agac')}</button><button class="plain" data-tool="silgi">${t('t_silgi')}</button><button class="plain" id="undo" disabled>${t('undo')}</button></div>
       <p id="cnt" role="status">${t('nsel', { n: 0 })}</p>
       <label class="row" id="katrow"><span>${t('floors')}</span><input type="number" id="kat" min="1" max="120" value="4" placeholder="–" style="width:84px"></label>
       <div class="two"><button class="plain" id="del" disabled>${t('del')}</button><button class="plain" id="clr" disabled>${t('clearsel')}</button></div>
       <label class="row sl"><span>${t('brush')}</span><input type="range" id="brush" min="1" max="10" step="1" value="4"><output></output></label>
       <p class="note">${t('editnote', { n: FLOOR })}</p></div></details>
-    <details><summary>${t('layers')}</summary><div><div class="mono"><label class="row chk"><input type="checkbox" id="mono"><span>${t('mono')}</span></label><input type="color" id="monoc" aria-label="${t('monoc')}"></div><div id="lays"></div></div></details>
-    <p class="note">${t('rnote')}</p>
+    <details id="katman3" open><summary>${t('layers')}</summary><div><div class="mono"><label class="row chk"><input type="checkbox" id="mono"><span>${t('mono')}</span></label><input type="color" id="monoc" aria-label="${t('monoc')}"></div><div id="lays"></div></div></details>
+    <p class="note">${t(S.area.local ? 'plancred' : 'rnote')}</p>
   </aside>`;
   host.hidden = false; const $ = s => host.querySelector(s), $$ = s => host.querySelectorAll(s);
   let M; try { M = new Model3D(host, S, set); } catch (e) { host.hidden = true; host.innerHTML = ''; throw e; }
   M.asp = S.area.w / S.area.h; if (new URLSearchParams(location.search).has('test')) window.__m = M;
   const p3 = $('.p3'), pad = () => innerWidth <= 700 ? M.setPad(0, p3.offsetHeight) : M.setPad(p3.offsetWidth + 24, 0); M.onframe = f => Object.assign($('.shot').style, { width: f.w + 'px', height: f.h + 'px', left: f.x - f.w / 2 + 'px', top: f.y - f.h / 2 + 'px' }); pad(); M.view('genel');
+  $$('[data-jump]').forEach(b => b.onclick = () => { const d = $('#' + b.dataset.jump); d.open = true; p3.scrollTo({ top: d.offsetTop - $('.jump').offsetHeight + 1, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   $('#rs').onchange = e => { const [w, h] = e.target.value.split(',').map(Number); M.setAspect(w / h); }; addEventListener('resize', pad);
 
   // --- ayarlar
@@ -55,6 +61,8 @@ export async function open3D(S) {
   let stT; $('#lays').oninput = e => { const l = M.colors[e.target.closest('[data-l]').dataset.l]; if (e.target.type === 'checkbox') { l.visible = e.target.checked; $('#egri').checked = M.colors.egri.visible; } else if (e.target.type === 'color') l.color = e.target.value; else l.opacity = e.target.value / 100; save(); clearTimeout(stT); stT = setTimeout(() => M.style(), 40); };
   $$('[data-mode]').forEach(b => b.onclick = () => { set.mode = b.dataset.mode; [set.sun, set.alt] = set.suns[set.mode]; save(); lays(); M.setMode(); sync(); }); lays(); sync();
   $('#egri').onchange = e => { M.colors.egri.visible = e.target.checked; save(); lays(); M.vis(); M.touch(); }; $('#taban').onchange = e => { set.taban = e.target.checked; save(); M.vis(); M.touch(); };
+  $('#topo').onchange = e => { set.duz = !e.target.checked; $('#duzn').hidden = !set.duz; $('#egri').disabled = $('[data-r=ex]').disabled = set.duz; M.relief(); place(); }; // kaydedilmez: her açılış araziyle başlar
+  S.bindGap?.(p3, () => { M.relief(); place(); });
   $('#golge').onchange = e => { set.golge = e.target.checked; save(); M.light(); }; $('#mono').onchange = e => { set.mono.on = e.target.checked; save(); M.style(); }; $('#monoc').oninput = e => { set.mono = { on: true, color: e.target.value }; $('#mono').checked = true; save(); clearTimeout(stT); stT = setTimeout(() => M.style(), 40); };
 
   // --- düzenleme
@@ -82,27 +90,34 @@ export async function open3D(S) {
     if (add.length) { D.trees = [...D.trees, ...add]; M.trees(); }
   };
   let down = null;
-  cv.addEventListener('pointerdown', e => { if (!e.isPrimary) { box = down = null; rub.hidden = true; } /* ikinci parmak: kutu değil, yakınlaştırma */ if (!e.isPrimary || e.button) return; down = [e.clientX, e.clientY]; if (tool === 'kesit') { const p = M.ground(e); if (p) { cutFrom = p; M.hold = true; try { cv.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ } } return; } if (tool === 'kutu') { box = down; try { cv.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ } } if (tool === 'agac' || tool === 'silgi') { snap(); paint = true; last = null; M.hold = true; try { cv.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ } brush(M.ground(e)); } });
-  cv.addEventListener('pointermove', e => { if (cutFrom) { const p = e.isPrimary && M.ground(e); if (p && Math.hypot(p[0] - cutFrom[0], p[1] - cutFrom[1]) > S.area.size / 50) setCut({ a: cutFrom, b: p, dir: S.cut?.dir || 1 }); } else if (paint) brush(M.ground(e)); else if (box && e.isPrimary) { const [x, y] = box, far = Math.hypot(e.clientX - x, e.clientY - y) > 6, o = host.getBoundingClientRect(); rub.hidden = !far; Object.assign(rub.style, { left: Math.min(x, e.clientX) - o.left + 'px', top: Math.min(y, e.clientY) - o.top + 'px', width: Math.abs(e.clientX - x) + 'px', height: Math.abs(e.clientY - y) + 'px' }); } else if (tool === 'bina' && draft.length) { const p = M.ground(e); if (p) M.setDraft([...draft, p]); } });
+  cv.addEventListener('pointerdown', e => { if (!e.isPrimary) { box = down = null; rub.hidden = true; } /* ikinci parmak: kutu değil, yakınlaştırma */ if (!e.isPrimary || e.button) return; down = [e.clientX, e.clientY]; if (tool === 'kesit') { const p = M.ground(e, true); if (p) { cutFrom = { p, i: -1 }; M.hold = true; try { cv.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ } } return; } if (tool === 'kutu') { box = down; try { cv.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ } } if (tool === 'agac' || tool === 'silgi') { snap(); paint = true; last = null; M.hold = true; try { cv.setPointerCapture(e.pointerId); } catch { /* sentetik olay */ } brush(M.ground(e)); } });
+  cv.addEventListener('pointermove', e => { if (cutFrom) { const p = e.isPrimary && M.ground(e, true), q = cutFrom.p; if (p && Math.hypot(p[0] - q[0], p[1] - q[1]) > S.area.size / 50) { if (cutFrom.i < 0) { cutFrom.i = S.cuts.length; S.cuts = [...S.cuts, { name: freeName(S.cuts), a: q, b: p, dir: 1 }]; S.cutSel = cutFrom.i; } setCut({ ...S.cuts[cutFrom.i], b: p }); } } else if (paint) brush(M.ground(e)); else if (box && e.isPrimary) { const [x, y] = box, far = Math.hypot(e.clientX - x, e.clientY - y) > 6, o = host.getBoundingClientRect(); rub.hidden = !far; Object.assign(rub.style, { left: Math.min(x, e.clientX) - o.left + 'px', top: Math.min(y, e.clientY) - o.top + 'px', width: Math.abs(e.clientX - x) + 'px', height: Math.abs(e.clientY - y) + 'px' }); } else if (tool === 'bina' && draft.length) { const p = M.ground(e); if (p) M.setDraft([...draft, p]); } });
   const up = e => {
-    if (cutFrom) { cutFrom = null; M.hold = false; M.touch(true); down = null; if (S.cut) pickTool('kesit'); return; }
+    if (cutFrom) { const { i } = cutFrom; cutFrom = null; M.hold = false; M.touch(true); down = null; if (i >= 0) { const c = S.cuts[i]; if (!insideCut(S.area, c.a, c.b)) { dropCut(i); toast(t('cutout')); } else pickTool('kesit'); } return; }
     if (box && e.isPrimary) { const a = box, drag = !rub.hidden; box = null; rub.hidden = true; if (drag) { down = null; if (e.type === 'pointerup') choose([...M.sel, ...M.inBox(a, [e.clientX, e.clientY])]); return; } }
     if (paint) { paint = false; M.hold = false; M.touch(); const u = undo.at(-1); if (u && u.trees === D.trees) { undo.pop(); $('#undo').disabled = !undo.length; } return; }
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) { down = null; return; } down = null; if (e.type !== 'pointerup') return;
     if (tool === 'sec' || tool === 'kutu') toggle(M.pick(e)); else if (tool === 'bina') { const p = M.ground(e); if (!p) return; const tol = M.cam.position.distanceTo(M.ctl.target) * .012; if (draft.length > 2 && Math.hypot(p[0] - draft[0][0], p[1] - draft[0][1]) < tol) return finish(); if (!draft.length) choose([]); draft.push(p); M.setDraft(draft); }
   };
-  // --- A-A' kesiti: tuvalde sürükleyerek çizilir, uçlardan ya da ortadan taşınır
-  const marks = Object.fromEntries([...$$('[data-cut]')].map(b => [b.dataset.cut, b]));
-  function setCut(c) { S.cut = c; M.setCut(c); $('#cutb').hidden = $('#cutp').hidden = !c; place(); }
-  function place() { const c = S.cut, o = host.getBoundingClientRect(); for (const k in marks) { const p = c && (k === 'm' ? [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2] : c[k]), q = p && M.project(...p); marks[k].hidden = !q; if (q) Object.assign(marks[k].style, { left: q[0] - o.left + 'px', top: q[1] - o.top + 'px' }); } }
-  M.onmove = () => { if (S.cut) requestAnimationFrame(place); };
-  for (const k in marks) { const b = marks[k]; let from = null; const move = (c, dx, dy) => { const { hw, hh } = S.area, cl = (v, h) => Math.max(-h, Math.min(h, v)); if (k === 'm') { const X = [c.a[0], c.b[0]], Y = [c.a[1], c.b[1]]; dx = Math.max(-hw - Math.min(...X), Math.min(hw - Math.max(...X), dx)); dy = Math.max(-hh - Math.min(...Y), Math.min(hh - Math.max(...Y), dy)); return { ...c, a: [c.a[0] + dx, c.a[1] + dy], b: [c.b[0] + dx, c.b[1] + dy] }; } const n = { ...c, [k]: [cl(c[k][0] + dx, hw), cl(c[k][1] + dy, hh)] }; return Math.hypot(n.a[0] - n.b[0], n.a[1] - n.b[1]) < S.area.size / 50 ? null : n; };
-    b.onpointerdown = e => { const p = M.ground(e); e.preventDefault(); if (!p) return; from = { p, c: S.cut }; M.hold = true; b.setPointerCapture(e.pointerId); };
-    b.onpointermove = e => { const p = from && M.ground(e); if (!p) return; const n = move(from.c, p[0] - from.p[0], p[1] - from.p[1]); if (n) setCut(n); };
-    b.onpointerup = b.onpointercancel = () => { if (from) { from = null; M.hold = false; M.touch(true); } };
-    b.onkeydown = e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); const n = move(S.cut, d[0] * S.area.size / 200, d[1] * S.area.size / 200); if (n) setCut(n); }; }
-  $('#cutf').onclick = () => setCut({ ...S.cut, dir: -S.cut.dir }); $('#cutx').onclick = () => setCut(null);
-  $('#cutp').onclick = e => busy(e.currentTarget, async () => (await import('./kesitpafta.js')).previewSection(S, S.cut, { ex: 1, fname })); setCut(S.cut || null);
+  // --- kesitler: tuvalde sürükleyerek çizilir, seçili olan uçlarından ya da ortasından taşınır. Uçlar alanın dışına taşabilir
+  S.cuts ||= []; S.cutSel ??= 0; const marks = $('#marks'), mid = c => [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2], metres = c => { const i = insideCut(S.area, c.a, c.b); return i ? num(Math.hypot(i.b[0] - i.a[0], i.b[1] - i.a[1])) + ' m' : '–'; };
+  function cutUI() {
+    $('#cutl').innerHTML = S.cuts.map((c, i) => `<li><button type="button" class="plain" data-cs="${i}" aria-pressed="${i === S.cutSel}">${c.name}-${c.name}’ <small>${metres(c)}</small></button><button type="button" class="plain" data-cf="${i}" aria-label="${c.name}-${c.name}’: ${t('flip')}" title="${t('flip')}">⇅</button><button type="button" class="plain" data-cx="${i}" aria-label="${c.name}-${c.name}’: ${t('cutdel')}" title="${t('cutdel')}">×</button></li>`).join('');
+    $('#cutp').hidden = !S.cuts.length; marks.innerHTML = S.cuts.map((c, i) => (i === S.cutSel ? ['a', 'm', 'b'] : ['a', 'b']).map(k => `<button class="cut cut-${k}${i === S.cutSel ? '' : ' cut-o'}" data-i="${i}" data-cut="${k}" aria-label="${k === 'm' ? t('cutmove') : c.name + (k === 'a' ? '' : '’')}">${k === 'm' ? '✥' : c.name + (k === 'a' ? '' : '’')}</button>`).join('')).join('');
+    M.setCuts(S.cuts, S.cutSel); place();
+  }
+  function setCut(c, i = S.cutSel) { S.cuts = S.cuts.map((q, k) => k === i ? c : q); if (marks.querySelectorAll('.cut-m').length !== 1 || $('#cutl').children.length !== S.cuts.length || !marks.querySelector(`.cut-m[data-i="${i}"]`)) return cutUI(); M.setCuts(S.cuts, S.cutSel); $(`[data-cs="${i}"] small`).textContent = metres(c); place(); }
+  function dropCut(i) { S.cuts = S.cuts.filter((_, k) => k !== i); S.cutSel = Math.max(0, Math.min(S.cuts.length - 1, S.cutSel > i ? S.cutSel - 1 : S.cutSel)); cutUI(); }
+  function place() { const o = host.getBoundingClientRect(); for (const b of marks.children) { const c = S.cuts[b.dataset.i], k = b.dataset.cut, q = c && M.project(...(k === 'm' ? mid(insideCut(S.area, c.a, c.b) || c) : c[k])); b.hidden = !q; if (q) Object.assign(b.style, { left: q[0] - o.left + 'px', top: q[1] - o.top + 'px' }); } }
+  M.onmove = () => { if (S.cuts.length) requestAnimationFrame(place); };
+  const move = (c, k, dx, dy) => { const n = k === 'm' ? { ...c, a: [c.a[0] + dx, c.a[1] + dy], b: [c.b[0] + dx, c.b[1] + dy] } : { ...c, [k]: [c[k][0] + dx, c[k][1] + dy] }; return Math.hypot(n.a[0] - n.b[0], n.a[1] - n.b[1]) > S.area.size / 50 && insideCut(S.area, n.a, n.b) ? n : null; }; // çizgi alandan tümüyle çıkmaz
+  let grab = null; const pickCut = i => { if (S.cutSel === i) return; S.cutSel = i; cutUI(); };
+  marks.onpointerdown = e => { const b = e.target.closest('.cut'), p = b && M.ground(e, true); if (!p) return; e.preventDefault(); const i = +b.dataset.i; if (i !== S.cutSel) return pickCut(i); grab = { p, c: S.cuts[i], k: b.dataset.cut }; M.hold = true; b.setPointerCapture(e.pointerId); };
+  marks.onpointermove = e => { const p = grab && M.ground(e, true); if (!p) return; const n = move(grab.c, grab.k, p[0] - grab.p[0], p[1] - grab.p[1]); if (n) setCut(n); };
+  marks.onpointerup = marks.onpointercancel = () => { if (grab) { grab = null; M.hold = false; M.touch(true); } };
+  marks.onkeydown = e => { const b = e.target.closest('.cut'), d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!b) return; const i = +b.dataset.i, k = b.dataset.cut; if (i !== S.cutSel) { if (d || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickCut(i); marks.querySelector(`[data-i="${i}"][data-cut="${k}"]`).focus(); } return; } if (!d) return; e.preventDefault(); const n = move(S.cuts[i], k, d[0] * S.area.size / 200, d[1] * S.area.size / 200); if (n) setCut(n); };
+  $('#cutl').onclick = e => { const d = e.target.closest('button')?.dataset; if (!d) return; if (d.cs) pickCut(+d.cs); if (d.cf) { const i = +d.cf; S.cutSel = i; S.cuts = S.cuts.map((c, k) => k === i ? { ...c, dir: -c.dir } : c); cutUI(); } if (d.cx) dropCut(+d.cx); };
+  $('#cutp').onclick = e => busy(e.currentTarget, async () => (await import('./kesitpafta.js')).previewSection(S, S.cuts, S.cuts[S.cutSel].name, { fname })); cutUI();
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   const key = e => { if (e.target.matches('input,select')) return; if (e.key === 'Escape') { if (draft.length) { draft = []; M.setDraft([]); } else if (tool) pickTool(tool); } if (e.key === 'Enter' && draft.length > 2) finish(); if (e.key === 'Delete' || e.key === 'Backspace') remove(); if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); back(); } }; addEventListener('keydown', key);
 
@@ -112,12 +127,14 @@ export async function open3D(S) {
     const [w, h] = $('#rs').value.split(',').map(Number), pr = $('#prog'), f = b.dataset.img; $('#save').hidden = true; $('#kaydet').setAttribute('aria-expanded', false); pr.hidden = false;
     try { const cv = await M.shoot(w, h, v => pr.textContent = t('rprog', { p: pct(v * 100) })); download(await image(cv, f), fname(t('f_render'), f === 'jpeg' ? 'jpg' : f)); } finally { pr.hidden = true; }
   }));
-  $('#dae').onclick = e => busy(e.currentTarget, async () => download((await import('./dae.js')).writeDAE(S, M.colors), fname(t('f_model'), 'dae'), 'model/vnd.collada+xml'));
-  satellite($('.ref canvas'), S.area);
+  $('#dae').onclick = e => busy(e.currentTarget, async () => download((await import('./dae.js')).writeDAE(set.duz ? flatten(S) : S, M.colors), fname(t('f_model'), 'dae'), 'model/vnd.collada+xml'));
+  if (!S.area.local) satellite($('.ref canvas'), S.area);
   const close = () => { removeEventListener('resize', pad); removeEventListener('keydown', key); host.removeEventListener('close3d', close); M.dispose(); host.hidden = true; host.innerHTML = ''; };
   host.addEventListener('close3d', close); $('#b3').onclick = close; $('#b3').focus();
 }
 
+/** Topografya kapalıyken indirilen model de düz plakadır */
+const flatten = S => ({ ...S, contours: [], dem: { ...S.dem, max: S.dem.min, sample: () => S.dem.min } });
 /** Render tuvalini dosyaya çevirir. PNG şeffaf kalır; JPEG ve PDF beyaz zemine oturur */
 async function image(cv, type) {
   const out = (c, m) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(Error(t('pngfail'))), m, .95)); if (type === 'png') return out(cv, 'image/png');

@@ -90,7 +90,9 @@ export class Model3D {
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(host);
     this.loop = () => { this.raf = requestAnimationFrame(this.loop); this.frame(); }; this.loop();
   }
-  z(x, y) { return (this.S.dem.sample(x, y) - this.S.dem.min) * this.set.ex; }
+  /** Düşey abartı; topografya kapalıyken (set.duz) sıfırdır, arazi düz plaka olur */
+  get ex() { return this.set.duz ? 0 : this.set.ex; }
+  z(x, y) { return (this.S.dem.sample(x, y) - this.S.dem.min) * this.ex; }
   get colors() { return this.set[this.set.mode]; }
 
   get shade() { return this.set.golge ? this.set.shadow / 100 : 0; }
@@ -128,15 +130,15 @@ export class Model3D {
 
   /** Düşey abartı değişince arazi, etek, eğri, bina ve ağaç kotlarını yeniden kurar */
   relief() {
-    const { dem, contours } = this.S, ex = this.set.ex, n = dem.nx, m = dem.ny, p = this.tGeo.attributes.position, base = this.base = -this.size * .006;
+    const { dem, contours } = this.S, ex = this.ex, n = dem.nx, m = dem.ny, p = this.tGeo.attributes.position, base = this.base = -this.size * (this.set.duz ? .012 : .006);
     for (let k = 0; k < n * m; k++) p.array[k * 3 + 2] = (dem.h[k] - dem.min) * ex; p.needsUpdate = true; this.tGeo.computeVertexNormals();
     const v = [], at = (i, j) => [i * dem.sx - dem.hw, j * dem.sy - dem.hh, (dem.h[j * n + i] - dem.min) * ex];
     const wall = (a, b) => v.push(...a, a[0], a[1], base, b[0], b[1], base, ...a, b[0], b[1], base, ...b);
     for (let i = 0; i < n - 1; i++) { wall(at(i, 0), at(i + 1, 0)); wall(at(i + 1, m - 1), at(i, m - 1)); } for (let j = 0; j < m - 1; j++) { wall(at(0, j + 1), at(0, j)); wall(at(n - 1, j), at(n - 1, j + 1)); }
     this.skirt.geometry.dispose(); this.skirt.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); this.skirt.geometry.computeVertexNormals();
     this.plane.position.z = base; this.lid.position.z = base * .35; const up = this.size * .0007;
-    for (const ix of [0, 1]) { const s = []; for (const c of contours) if (c.index === !!ix) { const z = (c.z - dem.min) * ex + up, P = c.pts, m = c.closed ? P.length : P.length - 1; for (let i = 0; i < m; i++) { const a = P[i], b = P[(i + 1) % P.length]; s.push(a[0], a[1], z, b[0], b[1], z); } } this.lines[ix].geometry.dispose(); this.lines[ix].geometry = new LineSegmentsGeometry(); this.lines[ix].hasData = s.length > 0; if (s.length) this.lines[ix].geometry.setPositions(s); }
-    const mid = (dem.max - dem.min) * ex * .35; this.ctl.target.z = mid; this.ctl.update(); if (this.real) this.R.roads(); if (this.cutAt) this.setCut(this.cutAt); this.buildings(); this.trees(); this.light(); this.style(); if (this.vname && this.W > 1) this.view(this.vname);
+    for (const ix of [0, 1]) { const s = []; for (const c of contours) if (c.index === !!ix) { const z = (c.z - dem.min) * ex + up, P = c.pts, m = c.closed ? P.length : P.length - 1, at = c.own ? p => Math.max(z, this.z(...p) + up) : () => z; /* own: yüklenen plandaki çizgi, araziye gömülmesin */ for (let i = 0; i < m; i++) { const a = P[i], b = P[(i + 1) % P.length]; s.push(a[0], a[1], at(a), b[0], b[1], at(b)); } } this.lines[ix].geometry.dispose(); this.lines[ix].geometry = new LineSegmentsGeometry(); this.lines[ix].hasData = s.length > 0; if (s.length) this.lines[ix].geometry.setPositions(s); }
+    const mid = (dem.max - dem.min) * ex * .35; this.ctl.target.z = mid; this.ctl.update(); if (this.real) this.R.roads(); if (this.cutAt) this.setCuts(...this.cutAt); this.buildings(); this.trees(); this.light(); this.style(); if (this.vname && this.W > 1) this.view(this.vname);
   }
 
   prism(b, v, own, id) {
@@ -160,7 +162,7 @@ export class Model3D {
   mark() { const b = [...this.sel].filter(o => o.rings); this.bSel.geometry.dispose(); this.bSel.geometry = this.geom(b); this.bSel.visible = b.length > 0; }
   select(list) { this.sel = new Set(list); this.mark(); this.treeColors(); this.touch(); }
 
-  vis() { const C = this.colors, on = l => l.visible && l.opacity > 0; if (this.crown) this.crown.visible = this.trunk.visible = on(C.agac) && this.crown.count > 0; this.bMesh.visible = on(C.bina) && this.S.model.buildings.length > 0; this.skirt.visible = this.lid.visible = on(C.zemin) && this.set.taban; if (this.real) { this.R.road.visible = on(C.yol); for (const t of this.R.meshes) t.I.visible = on(C.agac); this.terrain.visible = on(C.zemin); } else this.terrain.visible = true; this.lines.forEach(l => l.visible = on(C.egri) && l.hasData); }
+  vis() { const C = this.colors, on = l => l.visible && l.opacity > 0; if (this.crown) this.crown.visible = this.trunk.visible = on(C.agac) && this.crown.count > 0; this.bMesh.visible = on(C.bina) && this.S.model.buildings.length > 0; this.skirt.visible = this.lid.visible = on(C.zemin) && this.set.taban; if (this.real) { this.R.road.visible = on(C.yol); for (const t of this.R.meshes) t.I.visible = on(C.agac); this.terrain.visible = on(C.zemin); } else this.terrain.visible = true; this.lines.forEach(l => l.visible = on(C.egri) && l.hasData && !this.set.duz); }
   style() {
     const C = this.colors, op = (m, l) => { m.opacity = l.opacity; const t = l.opacity < 1; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } };
     if (this.real) {
@@ -190,7 +192,7 @@ export class Model3D {
   view(name) {
     this.vname = name; const f = this.frameBox(); if (name !== 'genel') return this.fill(...{ kus: [0, .6], kirkbes: [20, 45], alcak: [20, 65] }[name], f);
     // en kısa uzaklık: arazi yüzeyi ve taban karenin içinde kalır, dikeyde ortalanır
-    const { dem } = this.S, { hw, hh } = dem, top = (dem.max - dem.min) * this.set.ex, c = this.ctl.target.set(0, 0, top / 2), a = 35 * RAD, p = 52 * RAD, ty = Math.tan(12 * RAD) * f.h / this.H * .94, tx = ty * this.asp; let d = 0, V = [];
+    const { dem } = this.S, { hw, hh } = dem, top = (dem.max - dem.min) * this.ex, c = this.ctl.target.set(0, 0, top / 2), a = 35 * RAD, p = 52 * RAD, ty = Math.tan(12 * RAD) * f.h / this.H * .94, tx = ty * this.asp; let d = 0, V = [];
     const back = new THREE.Vector3(-Math.sin(a) * Math.sin(p), -Math.cos(a) * Math.sin(p), Math.cos(p)), right = new THREE.Vector3(Math.cos(a), -Math.sin(a), 0), up = new THREE.Vector3().crossVectors(back, right);
     for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12; j++) { const x = (i / 6 - 1) * hw, y = (j / 6 - 1) * hh; V.push([x, y, this.z(x, y)]); if (i % 12 === 0 && j % 12 === 0) V.push([x, y, this.base]); } V = V.map(p => new THREE.Vector3(...p));
     for (let n = 0; n < 6; n++) {
@@ -249,15 +251,15 @@ export class Model3D {
     if (this.real) { const R = this.R; R.haze(this.cam.position.distanceTo(this.ctl.target)); this.sun.color.copy(R.sunC); this.sun.intensity = R.sunI; this.hemi.color.setRGB(.88, .97, 1.08); this.hemi.intensity = R.sky * .8; return this.aim(this.dir(this.set.sun, this.set.alt)); }
     this.sun.intensity = this.sunI; this.hemi.intensity = Math.PI * this.skyK; this.aim(this.dir(this.set.sun, this.set.alt)); }
 
-  lineRes(w, h, k) { const f = this.set.mode === 'beyaz' ? .6 : 1; for (const [m, b] of [[this.lineM, 1.1 * f], [this.lineM2, 2 * f], [this.draft.material, 3], ...(this.cutM ? [[this.cutM, 3]] : [])]) { m.resolution.set(w, h); m.linewidth = b * k; } }
+  lineRes(w, h, k) { const f = this.set.mode === 'beyaz' ? .6 : 1; for (const [m, b] of [[this.lineM, 1.1 * f], [this.lineM2, 2 * f], [this.draft.material, 3], ...(this.cut ? [[this.cut.material, 3.4], [this.cut2.material, 2]] : [])]) { m.resolution.set(w, h); m.linewidth = b * k; } }
 
   /** Yüksek çözünürlüklü render, arka planı şeffaf tuval: yalnızca maket ve gölgesi. onp(0..1) ilerleme */
   async shoot(w, h, onp) {
     const lim = Math.min(this.r.capabilities.maxTextureSize, this.r.getContext().getParameter(this.r.getContext().MAX_RENDERBUFFER_SIZE)); if (Math.max(w, h) > lim) { const k = lim / Math.max(w, h); w = Math.floor(w * k); h = Math.floor(h * k); }
-    cancelAnimationFrame(this.raf); const T = this.targets(w, h), fov = this.cam.fov, asp = this.cam.aspect, ae = w / h, N = this.real ? (this.mobile ? 48 : 72) : 96, q0 = this.q, sel = this.sel, dr = this.draft.visible, ct = this.cut?.visible, sc = this.scene, bg = sc.background, floor = this.plane.material, sky = this.R?.dome.visible;
+    cancelAnimationFrame(this.raf); const T = this.targets(w, h), fov = this.cam.fov, asp = this.cam.aspect, ae = w / h, N = this.real ? (this.mobile ? 48 : 72) : 96, q0 = this.q, sel = this.sel, dr = this.draft.visible, ct = [this.cut?.visible, this.cut2?.visible], sc = this.scene, bg = sc.background, floor = this.plane.material, sky = this.R?.dome.visible;
     let out;
     try {
-      if (sel.size) this.select([]); this.draft.visible = false; if (this.cut) this.cut.visible = false; sc.background = null; this.plane.material = this.castM; if (sky) this.R.dome.visible = false; this.r.setClearAlpha(0); this.outM.uniforms.al.value = 1;
+      if (sel.size) this.select([]); this.draft.visible = false; if (this.cut) this.cut.visible = this.cut2.visible = false; sc.background = null; this.plane.material = this.castM; if (sky) this.R.dome.visible = false; this.r.setClearAlpha(0); this.outM.uniforms.al.value = 1;
       const tan = Math.tan(fov / 2 * RAD) * this.frameBox().h / this.H; this.cam.fov = 2 * Math.atan(tan) / RAD; this.cam.aspect = ae;
       if (this.real) { this.q = 2; this.outH = h; this.cam.clearViewOffset(); this.cam.updateMatrixWorld(); this.trees(); }
       this.lineRes(w, h, Math.max(w, h) / 1900);
@@ -266,19 +268,20 @@ export class Model3D {
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), rows = 256, buf = new Uint8ClampedArray(w * rows * 4);
       for (let y = 0; y < h; y += rows) { const q = Math.min(rows, h - y); this.r.readRenderTargetPixels(F, 0, y, w, q, new Uint8Array(buf.buffer)); const im = g.createImageData(w, q); for (let j = 0; j < q; j++) im.data.set(buf.subarray(j * w * 4, (j + 1) * w * 4), (q - 1 - j) * w * 4); g.putImageData(im, 0, h - y - q); }
       F.dispose(); out = cv;
-    } finally { T.dispose(); sc.background = bg; this.plane.material = floor; if (sky) this.R.dome.visible = true; this.r.setClearAlpha(1); this.outM.uniforms.al.value = 0; this.cam.fov = fov; this.cam.aspect = asp; this.draft.visible = dr; if (this.cut) this.cut.visible = ct; this.light0(); if (!this.dead) { if (this.real) { this.q = q0; this.trees(); } if (sel.size) this.select(sel); this.resize(); this.loop(); } }
+    } finally { T.dispose(); sc.background = bg; this.plane.material = floor; if (sky) this.R.dome.visible = true; this.r.setClearAlpha(1); this.outM.uniforms.al.value = 0; this.cam.fov = fov; this.cam.aspect = asp; this.draft.visible = dr; if (this.cut) [this.cut.visible, this.cut2.visible] = ct; this.light0(); if (!this.dead) { if (this.real) { this.q = q0; this.trees(); } if (sel.size) this.select(sel); this.resize(); this.loop(); } }
     return out;
   }
 
   // ---- seçme ve zemin isabeti ----
   ray(e) { const r = this.r.domElement.getBoundingClientRect(), c = new THREE.Raycaster(); this.cam.updateMatrixWorld(); c.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), this.cam); return c; }
-  ground(e) {
-    const { origin: o, direction: d } = this.ray(e).ray; return this.hit(o, d);
+  /** İmlecin zemindeki yeri (metre). wide: alanın dışı da sayılır; orada zemin kenar kotunda uzar, en çok bir alan boyu */
+  ground(e, wide) {
+    const { origin: o, direction: d } = this.ray(e).ray; return this.hit(o, d, wide);
   }
-  hit(o, d) {
-    const { hw, hh } = this.S.dem, top = (this.S.dem.max - this.S.dem.min) * this.set.ex + 1; if (d.z >= 0) return null;
+  hit(o, d, wide) {
+    const { hw, hh } = this.S.dem, q = v => Math.max(-this.size * 1.2, Math.min(this.size * 1.2, v)), top = (this.S.dem.max - this.S.dem.min) * this.ex + 1; if (d.z >= 0) return null;
     let t = Math.max(0, (top - o.z) / d.z), end = -o.z / d.z + 1, st = (end - t) / 400, f = t => { const x = o.x + d.x * t, y = o.y + d.y * t; return o.z + d.z * t - this.z(x, y); };
-    for (; t <= end + st; t += st) if (f(t) <= 0) { let a = t - st, b = t; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (f(m) > 0) a = m; else b = m; } const x = o.x + d.x * b, y = o.y + d.y * b; return Math.abs(x) <= hw && Math.abs(y) <= hh ? [x, y] : null; }
+    for (; t <= end + st; t += st) if (f(t) <= 0) { let a = t - st, b = t; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (f(m) > 0) a = m; else b = m; } const x = o.x + d.x * b, y = o.y + d.y * b; if (wide) return [q(x), q(y)]; return Math.abs(x) <= hw && Math.abs(y) <= hh ? [x, y] : null; }
     return null;
   }
   pick(e) {
@@ -297,13 +300,16 @@ export class Model3D {
   }
   /** Ekran konumu (istemci pikseli); arkada kalan nokta null */
   project(x, y, up = 0) { const r = this.r.domElement.getBoundingClientRect(), v = new THREE.Vector3(x, y, this.z(x, y) + up); this.cam.updateMatrixWorld(); v.project(this.cam); return v.z > 1 ? null : [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }
-  /** Kesit çizgisi araziye oturur, uçlarda bakış yönünü gösteren oklar vardır. c: {a, b, dir} ya da null */
-  setCut(c) {
-    if (!this.cut) { this.cut = new LineSegments2(new LineSegmentsGeometry(), this.cutM = new LineMaterial({ color: SEL, linewidth: 3, depthTest: false })); this.cut.frustumCulled = false; this.cut.renderOrder = 8; this.cut.onBeforeRender = () => { }; this.scene.add(this.cut); }
-    this.cutAt = c; this.cut.visible = !!c; if (!c) return this.touch(true); const { a, b, dir } = c, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], f = [-u[1] * dir, u[0] * dir], s = [], up = this.size * .003, ar = this.size * .05, P = (x, y) => [x, y, this.z(x, y) + up], seg = (p, q) => s.push(...P(...p), ...P(...q)), n = 80;
+  /** Kesit çizgileri araziye oturur, uçlarda bakış yönünü gösteren oklar vardır. list: [{a, b, dir}], at: seçili olan kalın çizilir */
+  setCuts(list, at) {
+    if (!this.cut) [this.cut, this.cut2] = [1, .75].map(opacity => { const o = new LineSegments2(new LineSegmentsGeometry(), new LineMaterial({ color: SEL, linewidth: 3, depthTest: false, transparent: opacity < 1, opacity })); o.frustumCulled = false; o.renderOrder = 8; o.onBeforeRender = () => { }; this.scene.add(o); return o; });
+    this.cutAt = [list, at]; for (const [o, on] of [[this.cut, list.filter((_, i) => i === at)], [this.cut2, list.filter((_, i) => i !== at)]]) { const s = on.flatMap(c => this.cutLine(c)); o.visible = s.length > 0; if (!s.length) continue; o.geometry.dispose(); o.geometry = new LineSegmentsGeometry(); o.geometry.setPositions(s); } this.touch(true);
+  }
+  cutLine({ a, b, dir }) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], f = [-u[1] * dir, u[0] * dir], s = [], up = this.size * .003, ar = this.size * .05, P = (x, y) => [x, y, this.z(x, y) + up], seg = (p, q) => s.push(...P(...p), ...P(...q)), n = 80;
     for (let i = 0; i < n; i++) seg([a[0] + u[0] * L * i / n, a[1] + u[1] * L * i / n], [a[0] + u[0] * L * (i + 1) / n, a[1] + u[1] * L * (i + 1) / n]);
     for (const e of [a, b]) { const tip = [e[0] + f[0] * ar, e[1] + f[1] * ar]; seg(e, tip); for (const k of [-1, 1]) seg(tip, [tip[0] - f[0] * ar * .35 + u[0] * k * ar * .22, tip[1] - f[1] * ar * .35 + u[1] * k * ar * .22]); }
-    this.cut.geometry.dispose(); this.cut.geometry = new LineSegmentsGeometry(); this.cut.geometry.setPositions(s); this.touch(true);
+    return s;
   }
   setDraft(pts) { this.draft.visible = pts.length > 1; if (!this.draft.visible) return this.touch(true); const s = [], up = this.size * .002; for (let i = 0; i < pts.length - 1; i++) s.push(...pts[i], this.z(...pts[i]) + up, ...pts[i + 1], this.z(...pts[i + 1]) + up); this.draft.geometry.dispose(); this.draft.geometry = new LineSegmentsGeometry(); this.draft.geometry.setPositions(s); this.touch(true); }
   dispose() { this.dead = true; cancelAnimationFrame(this.raf); this.ro.disconnect(); this.ctl.dispose(); this.free?.dispose(); this.R?.dispose(); this.castM.dispose(); this.scene.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); this.tex.dispose(); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
