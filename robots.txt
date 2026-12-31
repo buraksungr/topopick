@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://buraksungr.github.io/topopick/sitemap.xml
+Sitemap: https://topopick.com/sitemap.xml

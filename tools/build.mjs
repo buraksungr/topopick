@@ -3,7 +3,9 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, 
 import { LANGS } from '../js/i18n.js';
 
 // Alan adı değişince yalnızca burası değişir (sonra node tools/build.mjs)
-export const SITE = 'https://buraksungr.github.io/topopick/';
+export const SITE = 'https://topopick.com/';
+// Eski github.io linkleri http adresine düşer; uydu anahtarı ve "Linki kopyala" https ister
+const HTTPS = `<script>if (location.protocol === 'http:' && location.hostname === '${new URL(SITE).hostname}') location.replace('https:' + location.href.slice(5));</script>`;
 export const root = fileURLToPath(new URL('..', import.meta.url));
 const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const OG = { tr: 'tr_TR', en: 'en_GB', es: 'es_ES', de: 'de_DE', fr: 'fr_FR', it: 'it_IT', pt: 'pt_BR' };
@@ -37,6 +39,7 @@ const guidePage = g => `<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+${HTTPS}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">${seo({ lang: 'tr', title: g.title, desc: g.desc, url: SITE + g.path, type: 'article' })}<meta name="theme-color" content="#F7F5F0">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <link rel="icon" href="../../assets/icon-192.png" type="image/png" sizes="192x192">
@@ -64,7 +67,7 @@ ${read(`tools/rehber/${g.slug}.html`).replace(/<!-- giriş:[\s\S]*?-->\n/, '').t
 /** {dosya yolu: içerik} */
 export async function build() {
   const out = {}, dict = {}; for (const l in LANGS) dict[l] = (await import(`../js/lang/${l}.js`)).default;
-  const src = between(read('index.html'), 'guides', GUIDES.map(g => `<li><a href="${g.path}">${g.h}</a></li>`).join(''));
+  const src = between(between(read('index.html'), 'https', HTTPS), 'guides', GUIDES.map(g => `<li><a href="${g.path}">${g.h}</a></li>`).join(''));
   for (const l in LANGS) { const s = between(src, 'seo', homeSeo(l, dict[l])); out[home(l) + 'index.html'] = l === 'tr' ? s : translate(s, l, dict[l]); }
   for (const g of GUIDES) out[g.path + 'index.html'] = guidePage(g);
   const alt = alternates('xhtml:link').join('');
