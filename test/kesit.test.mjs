@@ -25,7 +25,7 @@ test('pafta: ölçek aynı, abartı yazılır, DWG üretilir', () => {
 });
 test('kapalı katman CAD dosyasına girmez, bozuk ayar varsayılana döner', () => {
   const S = scene([box(-50, -20, 50, 20, 12)]), st = defaults(), L = s => new Set(mapEntities(S, s).map(e => e.layer)); assert.ok(L(st).has('BINA') && L(st).has('EGRI_ANA'));
-  const c = L({ ...st, base: { ...st.base, on: false } }), e = L({ ...st, lines: { ...st.lines, on: false } }); assert.ok(!c.has('BINA') && c.has('EGRI_ANA')); assert.ok(e.has('BINA') && !e.has('EGRI_ANA') && !e.has('EGRI_ARA') && !e.has('EGRI_YAZI')); const off = mapEntities(S, { ...st, labels: { ...st.labels, on: false } }); assert.ok(!off.some(x => x.type === 'text')); assert.ok(!writeDXF(off).includes('\nTEXT\r'));
+  const c = L({ ...st, base: { ...st.base, on: false } }), e = L({ ...st, lines: { ...st.lines, on: false } }); assert.ok(!c.has('BINA') && c.has('EGRI_ANA')); assert.ok(e.has('BINA') && !e.has('EGRI_ANA') && !e.has('EGRI_ARA') && !e.has('EGRI_YAZI')); const off = mapEntities(S, { ...st, labels: { ...st.labels, on: false } }); assert.ok(!off.some(x => x.type === 'text' && x.layer !== 'KAYNAK')); assert.ok(off.some(x => x.layer === 'KAYNAK' && x.text.includes('OpenStreetMap'))); assert.equal(writeDXF(off).split('\nTEXT\r').length - 1, off.filter(x => x.type === 'text').length);
   assert.deepEqual(readStyle('{bozuk'), st); assert.deepEqual(readStyle(JSON.stringify({ labels: { font: 'yok', color: 'red' } })).labels, st.labels);
 });
 test('alan dışından başlayan kesit alana kırpılır, uzunluğu gerçek kalır; dışarıda kalan çizgi çizilmez', () => {

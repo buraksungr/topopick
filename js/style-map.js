@@ -1,7 +1,8 @@
 // Site paletinde sade çizgili harita ve uydu altlığı.
 import { lang } from './i18n.js';
 import { FACE, mapFaces } from './stil.js';
-const OSM = 'openmaptiles', INK = '#1A1A1A', name = ['coalesce', ['get', 'name:' + lang], ['get', 'name:latin'], ['get', 'name']];
+export const OSM = 'openmaptiles';
+const INK = '#1A1A1A', name = ['coalesce', ['get', 'name:' + lang], ['get', 'name:latin'], ['get', 'name']];
 const cls = (...c) => ['match', ['get', 'class'], c, true, false];
 const w = (a, b, c) => ['interpolate', ['exponential', 1.5], ['zoom'], 8, a, 13, b, 18, c];
 export const OSM_ATTR = '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';

@@ -3,6 +3,7 @@ import { PbfReader } from 'pbf';
 import { VectorTile, classifyRings } from '@mapbox/vector-tile';
 import { clipLine, clipRing, ringArea } from './geo.js';
 import { lang } from './i18n.js';
+import { get, json } from './net.js';
 
 const Z = 14, ROAD = { motorway: 16, trunk: 14, primary: 12, secondary: 10, tertiary: 8, minor: 6, busway: 6, service: 4, track: 3, path: 2, rail: 3, transit: 3 };
 const GREEN = { wood: 'orman', forest: 'orman', grass: 'cim', park: 'park', cemetery: 'park' };
@@ -11,16 +12,14 @@ const PLACE = ['city', 'town', 'suburb', 'village', 'quarter', 'neighbourhood', 
 let tilejson;
 
 export async function loadOSM(area, signal) {
-  tilejson ||= fetch('https://tiles.openfreemap.org/planet').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).catch(e => { tilejson = null; throw e; });
+  tilejson ||= json('https://tiles.openfreemap.org/planet').catch(e => { tilejson = null; throw e; });
   const url = (await tilejson).tiles[0], N = 2 ** Z, X = area.hw, Y = area.hh, out = { buildings: [], roads: [], water: [], waterways: [], green: [], ground: [], names: [] };
   const fx = v => Math.floor((area.cx + v / area.M) * N), fy = v => Math.floor((area.cy - v / area.M) * N), jobs = [];
   for (let ty = fy(Y); ty <= fy(-Y); ty++) for (let tx = fx(-X); tx <= fx(X); tx++) jobs.push([tx, ty]);
   const work = async () => {
     for (let j; (j = jobs.pop());) {
-      const r = await fetch(url.replace('{z}', Z).replace('{x}', j[0]).replace('{y}', j[1]), { signal });
-      if (r.status === 404 || r.status === 204) continue;
-      if (!r.ok) throw Error('Bina ve yol verisi alınamadı (' + r.status + ')');
-      const buf = await r.arrayBuffer(); if (buf.byteLength) parse(new VectorTile(new PbfReader(buf)), j[0], j[1], N, area, out);
+      const buf = await get(url.replace('{z}', Z).replace('{x}', j[0]).replace('{y}', j[1]), { signal });
+      if (buf?.byteLength) parse(new VectorTile(new PbfReader(buf)), j[0], j[1], N, area, out);
     }
   };
   await Promise.all([work(), work(), work(), work()]); // servisi yormamak için en çok 4 eşzamanlı istek
@@ -63,6 +62,6 @@ function parse(vt, tx, ty, N, area, out) {
   const nameOf = p => p['name:' + lang] || p['name:latin'] || p.name, dot = (f, e, rank, peak) => { const text = nameOf(f.properties); if (!text || f.type !== 1) return; for (const l of f.loadGeometry()) for (const p of l) { if (p.x < 0 || p.y < 0 || p.x >= e || p.y >= e) continue; const [x, y] = conv(e)(p); if (Math.abs(x) < X && Math.abs(y) < Y) out.names.push({ text, x, y, rank, peak }); } };
   each('place', (f, e) => { const r = PLACE.indexOf(f.properties.class); if (r >= 0) dot(f, e, r); });
   each('mountain_peak', (f, e) => dot(f, e, 3.5, true));
-  each('transportation_name', (f, e) => { const text = nameOf(f.properties); if (text && f.type === 2) lines(f, e, pts => out.names.push({ text, pts, rank: 10 - (ROAD[f.properties.class] || 0) / 10 })); });
+  each('transportation_name', (f, e) => { const text = nameOf(f.properties); if (text && f.type === 2 && f.properties.class !== 'ferry') lines(f, e, pts => out.names.push({ text, pts, rank: 10 - (ROAD[f.properties.class] || 0) / 10 })); });
   each('waterway', (f, e) => { if (f.type === 2 && f.properties.brunnel !== 'tunnel') lines(f, e, pts => out.waterways.push({ pts, w: f.properties.class === 'river' ? 8 : 3 })); });
 }

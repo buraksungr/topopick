@@ -1,4 +1,5 @@
 // Koordinatlar, yükseklik verisi, eğriler. Yerel koordinat: alan merkezine göre metre, x doğu, y kuzey.
+import { get, firstOf } from './net.js';
 const C = 40075016.686, R2D = 180 / Math.PI;
 export const mercX = lng => lng / 360 + 0.5;
 export const mercY = lat => 0.5 - Math.asinh(Math.tan(lat / R2D)) / (2 * Math.PI);
@@ -37,33 +38,35 @@ export function toUTM(lng, lat, zone) {
 }
 export const localToUTM = (area, x, y) => area.local ? [x + area.hw, y + area.hh] : toUTM(...area.toLL(x, y), area.zone);
 
-const TERRAIN = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium';
+/** Yükseklik karoları. İlki yanıt vermezse ikincisi kullanılır; ikisi de terrarium kodlu ve anahtarsızdır */
+const DEMS = [{ url: (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`, size: 256, max: 14 }, { src: 'mapterhorn', url: (z, x, y) => `https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`, size: 512, max: 12 }], fromDEM = firstOf(DEMS);
 /** Alan için nx×ny yükseklik ızgarası. satır 0 = güney, sütun 0 = batı. */
-export async function loadDEM(area, signal) {
+export const loadDEM = (area, signal) => fromDEM(src => demTiles(src, area, signal), signal);
+async function demTiles({ src, url, size: Q, max }, area, signal) {
   const n = Math.max(96, Math.min(320, Math.round(area.size / 10))), step = area.size / (n - 1), cells = v => Math.max(32, Math.round(v / step) + 1), nx = cells(area.w), ny = cells(area.h), sx = area.w / (nx - 1), sy = area.h / (ny - 1);
-  const z = Math.max(8, Math.min(14, Math.ceil(Math.log2(area.M / 256 / Math.max(step, 7)))));
-  const W = 2 ** z * 256, px = x => (area.cx + x / area.M) * W - 0.5, py = y => (area.cy - y / area.M) * W - 0.5;
-  const tx0 = Math.floor(px(-area.hw) / 256), tx1 = Math.floor((px(area.hw) + 1) / 256), ty0 = Math.floor(py(area.hh) / 256), ty1 = Math.floor((py(-area.hh) + 1) / 256);
-  const cw = (tx1 - tx0 + 1) * 256, ch = (ty1 - ty0 + 1) * 256;
+  const z = Math.min(max, Math.max(8, Math.min(14, Math.ceil(Math.log2(area.M / 256 / Math.max(step, 7))))) - Math.log2(Q / 256));
+  const W = 2 ** z * Q, px = x => (area.cx + x / area.M) * W - 0.5, py = y => (area.cy - y / area.M) * W - 0.5;
+  const tx0 = Math.floor(px(-area.hw) / Q), tx1 = Math.floor((px(area.hw) + 1) / Q), ty0 = Math.floor(py(area.hh) / Q), ty1 = Math.floor((py(-area.hh) + 1) / Q);
+  const cw = (tx1 - tx0 + 1) * Q, ch = (ty1 - ty0 + 1) * Q;
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   const g = cv.getContext('2d', { willReadFrequently: true }); const jobs = [];
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) jobs.push((async () => {
-    const m = 2 ** z, r = await fetch(`${TERRAIN}/${z}/${((tx % m) + m) % m}/${ty}.png`, { signal });
-    if (!r.ok) throw Error('Yükseklik verisi alınamadı (' + r.status + ')');
-    const bmp = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-    g.drawImage(bmp, (tx - tx0) * 256, (ty - ty0) * 256);
+    const m = 2 ** z, b = await get(url(z, ((tx % m) + m) % m, ty), { signal });
+    if (!b) throw Error('Yükseklik karosu yok');
+    const bmp = await createImageBitmap(new Blob([b]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    g.drawImage(bmp, (tx - tx0) * Q, (ty - ty0) * Q);
   })());
   await Promise.all(jobs);
   const d = g.getImageData(0, 0, cw, ch).data;
   const at = (x, y) => { const i = (Math.min(ch - 1, y) * cw + Math.min(cw - 1, x)) * 4; return d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768; };
   let h = new Float32Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const X = px(-area.hw + i * sx) - tx0 * 256, Y = py(-area.hh + j * sy) - ty0 * 256, x = Math.max(0, Math.floor(X)), y = Math.max(0, Math.floor(Y)), u = X - x, v = Y - y;
+    const X = px(-area.hw + i * sx) - tx0 * Q, Y = py(-area.hh + j * sy) - ty0 * Q, x = Math.max(0, Math.floor(X)), y = Math.max(0, Math.floor(Y)), u = X - x, v = Y - y;
     h[j * nx + i] = (at(x, y) * (1 - u) + at(x + 1, y) * u) * (1 - v) + (at(x, y + 1) * (1 - u) + at(x + 1, y + 1) * u) * v;
   }
   // Kaynak ~30 m; daha sık örneklenince oluşan basamakları yumuşat
   const rx = Math.round(14 / sx), ry = Math.round(14 / sy); if (rx || ry) { h = blur(h, nx, ny, rx, ry); h = blur(h, nx, ny, rx, ry); }
-  return demFrom(h, nx, area.w, ny, area.h);
+  return Object.assign(demFrom(h, nx, area.w, ny, area.h), { src });
 }
 /** h: satır satır kotlar (nx×ny), w×d: metre olarak en ve boy */
 export function demFrom(h, nx, w, ny = nx, d = w) {

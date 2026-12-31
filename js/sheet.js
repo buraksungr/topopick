@@ -1,13 +1,13 @@
 // Harita çizimi: aynı çizim kodu hem vektör PDF'e (jsPDF) hem tuvale (önizleme, JPEG, PNG) gider. Birim mm, y aşağı.
 import { SLOPES } from './geo.js';
-import { FONTS, FACE, fontURL, useFont, mapTexts, mix, defaults } from './stil.js';
+import { FACE, fontURL, useFont, mapTexts, mix, defaults } from './stil.js';
 import { t, num, pct, lang, locale } from './i18n.js';
 export const INK = '#1A1A1A', ORANGE = '#E64A19', GREY = '#6B6963';
 const C = { green: '#EAE7DD', water: '#D9D6CD', road: '#B9B5AB', build: '#8A867D', minor: '#8A867D', major: INK };
-export const PRECISION = t('precision');
-export const SOURCES = t('sources');
+/** Kaynakların istediği atıf; yükseklik yedek servisten geldiyse onun adı yazılır */
+export const sources = S => t('sources', { e: S.dem.src === 'mapterhorn' ? t('elev2') : t('elev1') });
 /** Çizimin altındaki kaynak ve hassasiyet yazısı; yüklenen planda veri kullanıcınındır */
-export const credits = S => S.area.local ? t('plancred') : PRECISION + ' ' + SOURCES + (S.plan ? ' ' + t('planadd') : '');
+export const credits = S => S.area.local ? t('plancred') : t('precision') + ' ' + sources(S) + (S.plan ? ' ' + t('planadd') : '');
 export const PAPERS = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594] };
 const SCALES = [200, 250, 500, 750, 1000, 1250, 2000, 2500, 3000, 4000, 5000, 6000, 7500, 10000, 15000, 20000, 25000, 40000, 50000, 75000, 100000];
 export const fitScale = (meters, mm) => SCALES.find(s => meters * 1000 / s <= mm * 1.0005) || Math.ceil(meters * 1000 / mm / 1000) * 1000;

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<script>if (location.protocol === 'http:' && location.hostname === 'topopick.com') location.replace('https:' + location.href.slice(5));</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AutoCAD’e Eş Yükselti Eğrisi Nasıl Aktarılır? | TopoPick</title>
+<meta name="description" content="Kotlu eğrileri DWG olarak alıp AutoCAD projesine ekleme: birim, XREF, koordinat, kot kontrolü, katman düzeni ve Civil 3D’de yüzey.">
+<link rel="canonical" href="https://topopick.com/rehber/autocad-es-yukselti-egrisi-aktarma/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="TopoPick">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:url" content="https://topopick.com/rehber/autocad-es-yukselti-egrisi-aktarma/">
+<meta property="og:title" content="AutoCAD’e Eş Yükselti Eğrisi Nasıl Aktarılır? | TopoPick">
+<meta property="og:description" content="Kotlu eğrileri DWG olarak alıp AutoCAD projesine ekleme: birim, XREF, koordinat, kot kontrolü, katman düzeni ve Civil 3D’de yüzey.">
+<meta property="og:image" content="https://topopick.com/assets/rehber/dwg-onizleme.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AutoCAD’e Eş Yükselti Eğrisi Nasıl Aktarılır? | TopoPick">
+<meta name="twitter:description" content="Kotlu eğrileri DWG olarak alıp AutoCAD projesine ekleme: birim, XREF, koordinat, kot kontrolü, katman düzeni ve Civil 3D’de yüzey.">
+<meta name="twitter:image" content="https://topopick.com/assets/rehber/dwg-onizleme.webp">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"AutoCAD’e eş yükselti eğrisi nasıl aktarılır?","description":"Kotlu eğrileri DWG olarak alıp AutoCAD projesine ekleme: birim, XREF, koordinat, kot kontrolü, katman düzeni ve Civil 3D’de yüzey.","inLanguage":"tr","mainEntityOfPage":"https://topopick.com/rehber/autocad-es-yukselti-egrisi-aktarma/","image":"https://topopick.com/assets/rehber/dwg-onizleme.webp","datePublished":"2026-12-31","dateModified":"2026-12-31","author":{"@type":"Organization","@id":"https://topopick.com/#org","name":"TopoPick","url":"https://topopick.com/","logo":{"@type":"ImageObject","url":"https://topopick.com/assets/icon-512.png","width":512,"height":512},"sameAs":["https://github.com/buraksungr/topopick"]},"publisher":{"@type":"Organization","@id":"https://topopick.com/#org","name":"TopoPick","url":"https://topopick.com/","logo":{"@type":"ImageObject","url":"https://topopick.com/assets/icon-512.png","width":512,"height":512},"sameAs":["https://github.com/buraksungr/topopick"]}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"TopoPick","item":"https://topopick.com/"},{"@type":"ListItem","position":2,"name":"AutoCAD’e eş yükselti eğrisi nasıl aktarılır?","item":"https://topopick.com/rehber/autocad-es-yukselti-egrisi-aktarma/"}]}]}</script>
+<meta name="theme-color" content="#F7F5F0">
+
+<link rel="icon" href="../../favicon.ico?v=2" sizes="16x16 32x32 48x48">
+<link rel="icon" href="../../assets/icon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="../../assets/icon-192.png?v=2" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png?v=2" sizes="180x180">
+<link rel="manifest" href="../../site.webmanifest?v=2">
+
+<link rel="stylesheet" href="../../css/style.css">
+<script type="module">import { startBackground } from '../../js/bg.js'; startBackground(document.querySelector('#bg'));</script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<header class="g-top"><a href="../../" lang="en">TOPOPICK</a><a class="btn" href="../../#harita">Haritayı aç <span class="arrow" aria-hidden="true">→</span></a></header>
+<main class="frame">
+  <article>
+    <header class="g-head"><span class="tag">[ Rehber ]</span><h1>AutoCAD’e eş yükselti eğrisi nasıl aktarılır?</h1><p>Eğrileri AutoCAD’e almak dosyayı açmakla bitmez. Birim, koordinat ve kot doğru oturmazsa çizim sonradan elinde kalır. Bu rehber, eğrileri var olan projene sorunsuz taşımayı anlatır.</p></header>
+    <div class="prose">
+      <h2>Hangi dosyayla başlamalı?</h2>
+      <p>En temiz kaynak, her eğrisi kendi kotunda duran bir DWG ya da DXF’tir. PDF’ten ya da ekran görüntüsünden alınan eğride kot yoktur; tek tek elle girmen gerekir. Elinde onaylı halihazır harita varsa onu kullan. Yoksa ön çalışma için eğrileri TopoPick’ten alabilirsin.</p>
+      <ol>
+        <li><a href="../../#harita">Haritayı aç</a>, alanını çerçevele, eğri aralığını seçip haritayı oluştur.</li>
+        <li>“İndir”e bas ve DWG’yi seç. Yalnızca eğri istiyorsan “Altlık harita” kutusunu kapat; kapattığın katman dosyaya girmez.</li>
+        <li>Önizlemeyi kontrol edip indir.</li>
+      </ol>
+      <figure><img src="../../assets/rehber/dwg-onizleme.webp" width="1200" height="750" alt="TopoPick önizlemesinde Boğaz kıyısının DWG çizimi: eğriler, binalar, su ve yeşil alan sınırları" loading="lazy" decoding="async"><figcaption>DWG önizlemesi, Rumelihisarı ve Anadolu Hisarı. Her renk ayrı bir katmandır.</figcaption></figure>
+      <h2>Var olan projeye eklemek</h2>
+      <ol>
+        <li><b>Birimi eşitle.</b> TopoPick dosyasında 1 birim 1 metredir. Kendi çiziminde UNITS yazıp ekleme biriminin ne olduğuna bak. Santimetre çalışıyorsan gelen çizimi 100, milimetre çalışıyorsan 1000 ile ölçekle.</li>
+        <li><b>Dış referans olarak bağla.</b> XREF ile eklersen arazi çizimi ayrı dosyada kalır, yanlışlıkla taşınmaz. Düzenlemen gerekiyorsa INSERT ile alıp patlat.</li>
+        <li><b>Çizim kaybolduysa</b> ZOOM, ardından Extents yaz. Koordinatlar gerçek konumu gösterdiği için dosya sıfır noktasından çok uzaktadır.</li>
+        <li><b>Sıfıra yakın çalışmak istersen</b> araziyi projeye taşı, projeyi araziye değil. Taşıma miktarını not et; gerçek koordinata dönmen gerekebilir.</li>
+      </ol>
+      <h2>Kotlar gerçekten gelmiş mi?</h2>
+      <p>Bir eğriyi seçip LIST yaz ya da özellikler panelinde <b>Elevation</b> satırına bak. Orada eğrinin kotunu görmelisin. Sıfır yazıyorsa eğri düzleştirilmiştir. Ana eğriler EGRI_ANA, ara eğriler EGRI_ARA, kot yazıları EGRI_YAZI katmanındadır.</p>
+      <p>Eğriler farklı kotlarda olduğu için bazı işler beklediğin gibi gitmez: nesneye kenetlenince kot da gelir, DIST üç boyutlu mesafeyi de yazar, TRIM ve HATCH eğriyi görmeyebilir. İki boyutlu çalışacaksan dosyanın bir kopyasında FLATTEN kullan ve kotlu aslını sakla.</p>
+      <h2>Katman ve çizgi düzeni</h2>
+      <ul>
+        <li>Ana eğriyi ara eğriden belirgin kalın yap. 1:1.000 çıktıda 0,25 mm ve 0,13 mm iyi bir başlangıçtır.</li>
+        <li>Eğrileri gri tonda tut; proje çizgisi önde kalsın.</li>
+        <li>Kot yazılarının boyu metre birimindedir. Ölçeği değiştirirsen yazıları birlikte seçip boyunu özellikler panelinden güncelle.</li>
+        <li>Alan sınırının dışında kalan çizgiler için araziyi kesmek yerine görünüm penceresini kullan.</li>
+      </ul>
+      <h2>Eğrilerden yüzey kurmak</h2>
+      <p>Düz AutoCAD eğrileri yalnızca çizgi olarak tutar. Civil 3D’de yeni bir yüzey açıp yüzey tanımındaki <b>Contours</b> bölümüne eğrileri ekleyerek arazi modeli kurabilirsin. SketchUp’ta çalışıyorsan bu adıma gerek yok: <a href="../sketchup-topografya-nasil-yapilir/">hazır .dae modelini</a> indir.</p>
+      <h2>Koordinat uyarısı</h2>
+      <p>TopoPick, WGS84 datumunda ve 6 derecelik UTM diliminde çizer. Belediyeden ya da kadastrodan gelen çizimler Türkiye’de çoğunlukla 3 derecelik dilimdedir. İkisini üst üste koyduğunda kayma görmen normaldir. Dönüşümü QGIS gibi bir programda yap; ayrıntısı <a href="../haritadan-dwg-nasil-alinir/">haritadan DWG alma rehberinde</a>.</p>
+      <h2>Teslimden önce</h2>
+      <ul>
+        <li>Bilinen bir mesafeyi, örneğin bir yolun uzunluğunu ölçüp haritayla karşılaştır.</li>
+        <li>En yüksek ve en düşük eğrinin kotunu, TopoPick panelindeki değerlerle karşılaştır.</li>
+        <li>Paftaya veri kaynağını yaz. Dosyada KAYNAK katmanında hazır durur.</li>
+        <li>Eğrilerin yaklaşık 30 m hassasiyetli olduğunu ve resmî ölçüm yerine geçmediğini belirt.</li>
+      </ul>
+    </div>
+  </article>
+  <section class="cta"><h2>Alanını seç, dosyanı indir.</h2><a class="btn btn-dark" href="../../#harita">Topografyanı oluştur <span class="arrow" aria-hidden="true">→</span></a></section>
+  <nav class="guides" aria-labelledby="rehber"><span class="tag" id="rehber">[ Öbür rehberler ]</span><ul><li><a href="../../rehber/haritadan-dwg-nasil-alinir/">Haritadan DWG nasıl alınır</a></li><li><a href="../../rehber/topografya-maketi-nasil-yapilir/">Topografya maketi nasıl yapılır</a></li><li><a href="../../rehber/sketchup-topografya-nasil-yapilir/">SketchUp’ta topografya nasıl yapılır</a></li><li><a href="../../rehber/topografya-haritasi-nasil-okunur/">Topografya haritası nedir, nasıl okunur?</a></li><li><a href="../../rehber/topografya-haritasi-renkleri/">Topografya haritası renkleri ne anlama gelir?</a></li><li><a href="../../rehber/yukselti-haritasi-nasil-cikarilir/">Yükselti haritası nasıl çıkarılır?</a></li></ul></nav>
+  <nav class="guides iller" aria-labelledby="iller"><span class="tag" id="iller">[ İllerin topografya haritaları ]</span><ul><li><a href="../../harita/istanbul/">İstanbul</a></li><li><a href="../../harita/ankara/">Ankara</a></li><li><a href="../../harita/izmir/">İzmir</a></li><li><a href="../../harita/bursa/">Bursa</a></li><li><a href="../../harita/antalya/">Antalya</a></li><li><a href="../../harita/konya/">Konya</a></li><li><a href="../../harita/adana/">Adana</a></li><li><a href="../../harita/gaziantep/">Gaziantep</a></li><li><a href="../../harita/trabzon/">Trabzon</a></li><li><a href="../../harita/eskisehir/">Eskişehir</a></li></ul></nav>
+  <footer><p class="f-nav"><a href="../../hakkinda/">Hakkında</a> <a href="../../gizlilik/">Gizlilik</a> <a href="https://github.com/buraksungr/topopick/issues">İletişim (GitHub)</a></p><p>Harita verisi: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları, © OpenMapTiles; yükseklik: Terrain Tiles, USGS, NOAA.</p></footer>
+</main>
+</body>
+</html>

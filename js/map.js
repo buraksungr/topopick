@@ -6,7 +6,8 @@ import { t, num as tr, pct, lang } from './i18n.js';
 import { loadOSM } from './osm.js';
 import { toast, download } from './app.js';
 import { findPlaces, placeText, placeZoom } from './search.js';
-import { esriSource } from './esri.js';
+import { baseLayer } from './altlik.js';
+import { gpu } from './net.js';
 import { style, styleControls, FACE } from './stil.js';
 
 const $ = (s, r = document) => r.querySelector(s), panel = $('#panel'), frame = $('#frame'), SIZES = [500, 1000, 2000, 5000], RATIOS = { '1:1': 1, '4:3': 4 / 3, '16:9': 16 / 9, A: Math.SQRT2 }; // A: A kâğıdı (A4, A3… hepsi aynı oranda)
@@ -16,22 +17,21 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* özel sekmede kayıt kapalı olabilir */ } };
 
 let map, S = null, choice = 'auto', view = 'setup', base = 'line', job, slopeOn = false;
-let styled, want = null, asp = 1, ratio = '1:1', link = ''; // want: {w,h} sabit alan ölçüsü (metre), yoksa null; asp: çerçevenin en/boy oranı, ratio: seçili hazır oran; link: adrese en son yazılan alan
-let esri = ''; // Esri uydu: '' denenmedi, 'wait', 'ok', 'fail' (sayfa yenilenene kadar EOxCloudless)
+let ground, styled, want = null, asp = 1, ratio = '1:1', link = ''; // want: {w,h} sabit alan ölçüsü (metre), yoksa null; asp: çerçevenin en/boy oranı, ratio: seçili hazır oran; link: adrese en son yazılan alan
 let tool = null; // {close()}: açık ek aracın temizliği
 
 export function open() {
   if (map) { map.resize(); putLink(); return; }
+  if (!gpu()) { frame.hidden = true; panel.innerHTML = `<div class="p-title">${t('create')}</div><p class="err">${t('nogl')}</p><button class="btn" id="again">${t('retry')} <span class="arrow" aria-hidden="true">↻</span></button>`; $('#again').onclick = () => location.reload(); return; }
   if (!$('link[data-ml]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../vendor/maplibre-gl.css', import.meta.url); l.dataset.ml = ''; document.head.prepend(l); }
   const at = load('tp-konum', { center: [29.0567, 41.0853], zoom: 13.2 });
   map = new maplibregl.Map({ container: 'map', style: mapStyle, ...at, minZoom: 3, maxZoom: 19, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, locale: { 'AttributionControl.ToggleAttribution': t('attr'), 'Map.Title': t('map') } });
-  styled = new Promise(r => map.once('style.load', r)); styled.then(paint);
+  ground = baseLayer(map); styled = ground.ready; styled.then(paint);
   map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
   map.addControl(new maplibregl.AttributionControl({ compact: innerWidth < 700 }), 'bottom-right');
   map.on('move', measure); map.on('resize', layout);
   map.on('zoomstart', e => { if (e.originalEvent) want = null; }); // elle yakınlaşınca boyut serbest kalır
   map.on('moveend', () => { save('tp-konum', { center: map.getCenter().toArray(), zoom: map.getZoom() }); if (view !== 'setup') return; const a = frameArea(); if (want && Math.abs(unwanted().w - want.w) > want.w * .001) return fit(a, want); putLink(); });
-  map.on('error', e => { console.warn(e.error); if (e.sourceId === 'esri') { esri = 'fail'; showSat(); } if (e.sourceId === 'sat' && base === 'sat') toast(t('satfail')); });
   new ResizeObserver(() => { document.documentElement.style.setProperty('--panel-h', panel.offsetHeight + 'px'); layout(); }).observe(panel);
   render('setup');
   addEventListener('hashchange', () => { if (location.hash !== link && readLink(location.hash)) location.reload(); }); // açık sayfaya başka bir alan linki yapıştırıldı
@@ -81,22 +81,11 @@ function measure() {
 // ---- altlık, arama ----
 document.querySelectorAll('[data-base]').forEach(b => b.onclick = () => {
   base = b.dataset.base; document.querySelectorAll('[data-base]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  showSat(); paint();
+  ground?.show(base === 'sat'); paint();
 });
-/** Uydu altlığı: Esri ilk basışta istenir; hata verirse yerini EOxCloudless alır */
-async function showSat() {
-  await styled; const on = base === 'sat', show = (id, v) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none');
-  if (on && !esri) {
-    esri = 'wait';
-    try { map.addSource('esri', await esriSource()); map.addLayer({ id: 'esri', type: 'raster', source: 'esri', layout: { visibility: 'none' } }, 'perde'); esri = 'ok'; } catch (e) { console.warn(e); esri = 'fail'; }
-    return showSat();
-  }
-  show('esri', on && esri === 'ok'); show('sat', on && esri === 'fail');
-  if (on) $('.maplibregl-ctrl-attrib.maplibregl-compact')?.classList.add('maplibregl-compact-show'); // telefonda atıf açık başlar
-}
 const results = $('#results');
 $('#search').onsubmit = async e => {
-  e.preventDefault(); const q = $('#search input').value.trim(); if (!q) return;
+  e.preventDefault(); if (!map) return; const q = $('#search input').value.trim(); if (!q) return;
   results.hidden = false; results.innerHTML = `<p>${t('searching')}</p>`;
   try {
     const f = await findPlaces(q, map.getCenter(), lang); results.innerHTML = f.length ? '' : `<p>${t('nores')}</p>`;
@@ -106,25 +95,26 @@ $('#search').onsubmit = async e => {
       b.onclick = () => { results.hidden = true; map[calm() ? 'jumpTo' : 'flyTo']({ center: x.geometry.coordinates, zoom: placeZoom(x), speed: 2.4 }); };
       li.append(b); results.append(li);
     }
-  } catch { results.innerHTML = `<p>${t('searchfail')}</p>`; }
+  } catch (e) { console.warn(e); results.innerHTML = `<p>${t('searchfail')}</p><button type="button"><b>${t('retry')}</b></button>`; results.lastChild.onclick = () => $('#search').requestSubmit(); }
 };
 $('#search input').oninput = e => { if (!e.target.value) results.hidden = true; };
 addEventListener('pointerdown', e => { if (!e.target.closest('#search')) results.hidden = true; }, true);
 $('#search').addEventListener('keydown', e => { if (e.key === 'Escape') results.hidden = true; });
 
 // ---- harita katmanları ----
+const ELEV = { '': t('elevsrc') + ': <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>, USGS, NOAA', mapterhorn: t('elevsrc') + ': <a href="https://mapterhorn.com/attribution">© Mapterhorn</a>' };
 const EMPTY = { type: 'FeatureCollection', features: [] };
 const corners = a => { const { hw, hh } = a; return [a.toLL(-hw, hh), a.toLL(hw, hh), a.toLL(hw, -hh), a.toLL(-hw, -hh)]; };
 function drawContours() {
   const f = S.contours.map(c => { const g = c.pts.map(p => S.area.toLL(...p)); if (c.closed) g.push(g[0]); return { type: 'Feature', properties: { z: c.z, i: c.index }, geometry: { type: 'LineString', coordinates: g } }; });
   const c = corners(S.area), box = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [...c, c[0]] } };
   if (!map.getSource('egri')) {
-    map.addSource('egri', { type: 'geojson', data: EMPTY, attribution: t('elevsrc') + ': <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>, USGS, NOAA' }); map.addSource('alan', { type: 'geojson', data: box });
+    map.addSource('egri', { type: 'geojson', data: EMPTY, attribution: ELEV[''] }); map.addSource('alan', { type: 'geojson', data: box });
     map.addLayer({ id: 'alan', type: 'line', source: 'alan', paint: { 'line-color': '#E64A19', 'line-width': 2 } });
     map.addLayer({ id: 'egri', type: 'line', source: 'egri', layout: { 'line-join': 'round' }, paint: {} });
     map.addLayer({ id: 'egri-kot', type: 'symbol', source: 'egri', filter: ['get', 'i'], layout: { 'symbol-placement': 'line', 'symbol-spacing': 110, 'text-padding': 8, 'text-field': ['to-string', ['get', 'z']], 'text-font': [FACE('instrument')], 'text-size': 11 }, paint: { 'text-halo-width': 1.6 } });
   }
-  map.getSource('egri').setData({ type: 'FeatureCollection', features: f }); map.getSource('alan').setData(box); drawPlan(); paint();
+  map.getSource('egri').attribution = S.area.local || S.dem.src == null ? ELEV[''] : ELEV[S.dem.src]; map.getSource('egri').setData({ type: 'FeatureCollection', features: f }); map.getSource('alan').setData(box); drawPlan(); paint();
 }
 /** Yüklenen planın binaları, yolları ve yeşil alanları; kaldırılan mevcut binalar altlıkta da gizlenir */
 function drawPlan() {
@@ -158,15 +148,18 @@ async function generate(_, area = frameArea()) {
   if (job) { job.abort(); return; }
   job = new AbortController(); const kill = setTimeout(() => job?.abort('süre'), 60000); render('setup');
   try {
-    const [dem, osm] = await Promise.all([loadDEM(area, job.signal), loadOSM(area, job.signal).catch(e => { if (e.name === 'AbortError') throw e; console.warn(e); return null; })]);
+    // bina ve yol verisi eğrileri bekletmez ya da düşürmez: gelmezse harita onsuz açılır
+    const more = loadOSM(area, job.signal).catch(e => { console.warn(e); return null; }), dem = await loadDEM(area, job.signal), osm = await more; if (job.signal.aborted && job.signal.reason !== 'süre') throw Error('durduruldu');
     await styled; // linkten açılışta veri, harita stilinden önce gelebilir
     const interval = choice === 'auto' ? autoInterval(dem.max - dem.min) : +choice;
     S = { area, dem, osm, interval, contours: contours(dem, interval) }; clearTimeout(kill); job = null;
     drawContours(); render('result'); putLink();
     if (innerWidth <= 700) { map.fitBounds([area.toLL(-area.hw, -area.hh), area.toLL(area.hw, area.hh)], { padding: { top: 124, bottom: panel.offsetHeight + 16, left: 16, right: 16 }, duration: calm() ? 0 : 500 }); }
-    if (!osm) toast(t('osmfail'));
-  } catch (e) { clearTimeout(kill); const user = job?.signal.aborted && job.signal.reason !== 'süre'; job = null; render('setup'); if (!user) { console.error(e); const n = $('#fail', panel); n.hidden = false; } }
+    if (!osm) askOSM();
+  } catch (e) { clearTimeout(kill); const user = job?.signal.aborted && job.signal.reason !== 'süre'; job = null; render('setup'); if (!user) { console.error(e); const n = $('#fail', panel); n.hidden = false; n.querySelector('button').onclick = () => generate(null, area); } }
 }
+/** Bina ve yol verisi gelmediyse yalnızca onu yeniden ister */
+function askOSM(s = S) { toast(t('osmfail'), [t('retry'), async () => { toast(t('loading')); try { s.osm = await loadOSM(s.area); } catch (e) { console.warn(e); if (S === s) askOSM(s); return; } s.model = null; if (S === s) toast(t('osmok')); }]); }
 /** Yüklenen planla kurulan sahneyi haritaya alır: indirme, pafta, kesit, eğim ve maket aynı düğmelerle çalışır */
 async function openPlan() { (await import('./plan.js')).openPlan({ center: map.getCenter().toArray(), zoom: map.getZoom(), adopt }); }
 function adopt(s) { const gap = s.setGap; if (gap) s.setGap = v => { gap(v); if (S !== s) return; choice = String(s.interval); drawContours(); render('result'); }; S = s; choice = String(s.interval); want = null; asp = s.area.w / s.area.h; drawContours(); render('result'); putLink(); map.fitBounds([s.area.toLL(-s.area.hw, -s.area.hh), s.area.toLL(s.area.hw, s.area.hh)], { padding: innerWidth <= 700 ? { top: 124, bottom: panel.offsetHeight + 16, left: 16, right: 16 } : { top: 90, bottom: 60, left: 40, right: 370 }, duration: 0 }); }
@@ -185,7 +178,7 @@ export function render(v) {
   if (tool) { tool.close(); tool = null; }
   view = v; frame.hidden = v !== 'setup'; if (slopeOn && v !== 'egim') showSlope(false);
   if (v === 'setup') {
-    panel.innerHTML = `<div class="p-title">${t('create')}</div>${sizes()}${chips()}${lays()}<p class="note" id="size-note" hidden></p><p class="err" id="fail" hidden>${t('demfail')}</p>${job ? `<div class="spin" role="progressbar" aria-label="${t('loading')}"></div>` : ''}<button class="btn" id="go">${job ? t('stop') : t('create')} <span class="arrow" aria-hidden="true">${job ? '×' : '→'}</span></button>${job ? '' : `<button class="plain" id="planyukle">${t('p_open')} <small>JPG, PNG, PDF, DXF</small></button>`}`;
+    panel.innerHTML = `<div class="p-title">${t('create')}</div>${sizes()}${chips()}${lays()}<p class="note" id="size-note" hidden></p><p class="err" id="fail" role="alert" hidden>${t('demfail')} <button type="button" class="linkish">${t('retry')}</button></p>${job ? `<div class="spin" role="progressbar" aria-label="${t('loading')}"></div>` : ''}<button class="btn" id="go">${job ? t('stop') : t('create')} <span class="arrow" aria-hidden="true">${job ? '×' : '→'}</span></button>${job ? '' : `<button class="plain" id="planyukle">${t('p_open')} <small>JPG, PNG, PDF, DXF</small></button>`}`;
     panel.onchange = e => { if (e.target.name === 'aralik') choice = e.target.value; if (e.target.name === 'boyut') { const L = +e.target.value; if (!L) want = null; else fit(frameArea(), asp >= 1 ? { w: L, h: L / asp } : { w: L * asp, h: L }, 500); }
       if (e.target.name === 'oran') setRatio(asp < 1 ? 1 / RATIOS[e.target.value] : RATIOS[e.target.value], e.target.value);
       if (e.target.name === 'yon') setRatio(e.target.value === 'dikey' ? 1 / RATIOS.A : RATIOS.A, 'A');

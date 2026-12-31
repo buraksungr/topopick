@@ -1,0 +1,37 @@
+<!-- giriş: Eğrileri AutoCAD’e almak dosyayı açmakla bitmez. Birim, koordinat ve kot doğru oturmazsa çizim sonradan elinde kalır. Bu rehber, eğrileri var olan projene sorunsuz taşımayı anlatır. -->
+      <h2>Hangi dosyayla başlamalı?</h2>
+      <p>En temiz kaynak, her eğrisi kendi kotunda duran bir DWG ya da DXF’tir. PDF’ten ya da ekran görüntüsünden alınan eğride kot yoktur; tek tek elle girmen gerekir. Elinde onaylı halihazır harita varsa onu kullan. Yoksa ön çalışma için eğrileri TopoPick’ten alabilirsin.</p>
+      <ol>
+        <li><a href="../../#harita">Haritayı aç</a>, alanını çerçevele, eğri aralığını seçip haritayı oluştur.</li>
+        <li>“İndir”e bas ve DWG’yi seç. Yalnızca eğri istiyorsan “Altlık harita” kutusunu kapat; kapattığın katman dosyaya girmez.</li>
+        <li>Önizlemeyi kontrol edip indir.</li>
+      </ol>
+      {{dwg-onizleme|TopoPick önizlemesinde Boğaz kıyısının DWG çizimi: eğriler, binalar, su ve yeşil alan sınırları|DWG önizlemesi, Rumelihisarı ve Anadolu Hisarı. Her renk ayrı bir katmandır.}}
+      <h2>Var olan projeye eklemek</h2>
+      <ol>
+        <li><b>Birimi eşitle.</b> TopoPick dosyasında 1 birim 1 metredir. Kendi çiziminde UNITS yazıp ekleme biriminin ne olduğuna bak. Santimetre çalışıyorsan gelen çizimi 100, milimetre çalışıyorsan 1000 ile ölçekle.</li>
+        <li><b>Dış referans olarak bağla.</b> XREF ile eklersen arazi çizimi ayrı dosyada kalır, yanlışlıkla taşınmaz. Düzenlemen gerekiyorsa INSERT ile alıp patlat.</li>
+        <li><b>Çizim kaybolduysa</b> ZOOM, ardından Extents yaz. Koordinatlar gerçek konumu gösterdiği için dosya sıfır noktasından çok uzaktadır.</li>
+        <li><b>Sıfıra yakın çalışmak istersen</b> araziyi projeye taşı, projeyi araziye değil. Taşıma miktarını not et; gerçek koordinata dönmen gerekebilir.</li>
+      </ol>
+      <h2>Kotlar gerçekten gelmiş mi?</h2>
+      <p>Bir eğriyi seçip LIST yaz ya da özellikler panelinde <b>Elevation</b> satırına bak. Orada eğrinin kotunu görmelisin. Sıfır yazıyorsa eğri düzleştirilmiştir. Ana eğriler EGRI_ANA, ara eğriler EGRI_ARA, kot yazıları EGRI_YAZI katmanındadır.</p>
+      <p>Eğriler farklı kotlarda olduğu için bazı işler beklediğin gibi gitmez: nesneye kenetlenince kot da gelir, DIST üç boyutlu mesafeyi de yazar, TRIM ve HATCH eğriyi görmeyebilir. İki boyutlu çalışacaksan dosyanın bir kopyasında FLATTEN kullan ve kotlu aslını sakla.</p>
+      <h2>Katman ve çizgi düzeni</h2>
+      <ul>
+        <li>Ana eğriyi ara eğriden belirgin kalın yap. 1:1.000 çıktıda 0,25 mm ve 0,13 mm iyi bir başlangıçtır.</li>
+        <li>Eğrileri gri tonda tut; proje çizgisi önde kalsın.</li>
+        <li>Kot yazılarının boyu metre birimindedir. Ölçeği değiştirirsen yazıları birlikte seçip boyunu özellikler panelinden güncelle.</li>
+        <li>Alan sınırının dışında kalan çizgiler için araziyi kesmek yerine görünüm penceresini kullan.</li>
+      </ul>
+      <h2>Eğrilerden yüzey kurmak</h2>
+      <p>Düz AutoCAD eğrileri yalnızca çizgi olarak tutar. Civil 3D’de yeni bir yüzey açıp yüzey tanımındaki <b>Contours</b> bölümüne eğrileri ekleyerek arazi modeli kurabilirsin. SketchUp’ta çalışıyorsan bu adıma gerek yok: <a href="../sketchup-topografya-nasil-yapilir/">hazır .dae modelini</a> indir.</p>
+      <h2>Koordinat uyarısı</h2>
+      <p>TopoPick, WGS84 datumunda ve 6 derecelik UTM diliminde çizer. Belediyeden ya da kadastrodan gelen çizimler Türkiye’de çoğunlukla 3 derecelik dilimdedir. İkisini üst üste koyduğunda kayma görmen normaldir. Dönüşümü QGIS gibi bir programda yap; ayrıntısı <a href="../haritadan-dwg-nasil-alinir/">haritadan DWG alma rehberinde</a>.</p>
+      <h2>Teslimden önce</h2>
+      <ul>
+        <li>Bilinen bir mesafeyi, örneğin bir yolun uzunluğunu ölçüp haritayla karşılaştır.</li>
+        <li>En yüksek ve en düşük eğrinin kotunu, TopoPick panelindeki değerlerle karşılaştır.</li>
+        <li>Paftaya veri kaynağını yaz. Dosyada KAYNAK katmanında hazır durur.</li>
+        <li>Eğrilerin yaklaşık 30 m hassasiyetli olduğunu ve resmî ölçüm yerine geçmediğini belirt.</li>
+      </ul>

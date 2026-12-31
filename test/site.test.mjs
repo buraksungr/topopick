@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import fs, { readFileSync, readdirSync } from 'node:fs';
 import { build, SITE } from '../tools/build.mjs';
+import { ILLER } from '../tools/harita.mjs';
 import { LANGS } from '../js/i18n.js';
 import { rankPlaces } from '../js/search.js';
 import { areaAt, readLink, writeLink, labelSpots } from '../js/geo.js';
@@ -26,8 +27,31 @@ test('sayfalar: güncel, metni hazır, canonical ve hreflang karşılıklı', as
   const P = await build(), homes = Object.keys(LANGS).map(l => [l, l === 'tr' ? '' : l + '/']);
   for (const [p, s] of Object.entries(P)) assert.equal(file(p).replace(/\r\n/g, '\n'), s, p + ' eski: node tools/build.mjs çalıştır');
   for (const [l, h] of homes) { const s = P[h + 'index.html']; assert.match(s, new RegExp(`<html lang="${l}">`)); assert.ok(s.includes(`rel="canonical" href="${SITE + h}"`)); assert.ok(s.includes(`hreflang="x-default" href="${SITE}en/"`)); for (const [k, v] of homes) assert.ok(s.includes(`hreflang="${k}" href="${SITE + v}"`)); if (l !== 'tr') { assert.ok(s.includes(dicts[l].h_head)); assert.ok(!s.includes('data-i18n')); }
-    const ld = JSON.parse(/ld\+json">([\s\S]*?)<\/script>/.exec(s)[1]); assert.equal(ld['@type'], 'WebApplication'); assert.equal(ld.inLanguage, l); }
+    const ld = LD(s); for (const k of ['WebSite', 'Organization', 'WebApplication']) assert.ok(ld.some(x => x['@type'] === k)); assert.equal(ld.at(-1).inLanguage, l); assert.ok(s.includes('class="topo"')); }
   assert.ok(P['index.html'].includes('<title>Topografya Haritası İndir: DWG, PDF, SketchUp | TopoPick</title>')); for (const w of [/haritadan DWG alma/i, /eş yükselti eğrisi/i, /ücretsiz/i]) assert.match(/name="description" content="([^"]+)"/.exec(P['index.html'])[1], w);
+});
+const LD = s => JSON.parse(/ld\+json">([\s\S]*?)<\/script>/.exec(s)[1])['@graph'];
+test('sayfalar: başlık, açıklama ve canonical her sayfada kendine ait; görseller ve iç bağlantılar var; sitemap tam', async () => {
+  const P = await build(), pages = Object.entries(P).filter(([p]) => p.endsWith('.html')), seen = new Set(), has = p => p in P || fs.existsSync(new URL('../' + p, import.meta.url));
+  for (const [p, s] of pages) {
+    assert.equal((s.match(/<h1/g) || []).length, 1, p); assert.ok(s.includes('favicon.ico?v=') && s.includes('site.webmanifest?v='), p); if (p === '404.html') { assert.ok(s.includes('noindex')); continue; }
+    const url = SITE + p.replace('index.html', ''), T = /<title>([^<]+)/.exec(s)[1], D = /name="description" content="([^"]+)/.exec(s)[1]; assert.ok(s.includes(`rel="canonical" href="${url}"`), p); for (const k of [T, D]) { assert.ok(!seen.has(k), p + ' yinelenen: ' + k); seen.add(k); } assert.ok(D.length <= 170 && T.length <= 70, `${p} ${T.length} ${D.length}`);
+    assert.ok(P['sitemap.xml'].includes(`<loc>${url}</loc><lastmod>20`), p);
+  }
+  for (const [p, s] of pages) {
+    for (const [, u] of s.matchAll(/ (?:href|src)="([^"#]*)[^"]*"/g)) { if (!u || /^(https?|mailto):/.test(u)) continue; let f = new URL(u.replace(/\?.*/, ''), 'http://x/' + p).pathname.slice(1); if (f === '' || f.endsWith('/')) f += 'index.html'; assert.ok(has(f), `${p}: kırık bağlantı ${u}`); }
+    for (const [i] of s.matchAll(/<img[^>]*>/g)) assert.ok(/ alt="[^"]{15,}"/.test(i) && / width="\d+"/.test(i) && / height="\d+"/.test(i), p + i);
+  }
+  for (const [p, s] of pages.filter(([p]) => p.startsWith('rehber/'))) { const L = LD(s), a = L.find(x => x['@type'] === 'Article'); assert.ok(a?.headline && a.datePublished && L.some(x => x['@type'] === 'BreadcrumbList'), p); assert.ok(s.includes('assets/rehber/'), p + ' görselsiz'); assert.ok(!/aggregateRating|"Review"/.test(s)); }
+  const il = ILLER.map(c => c.p.join(' ')); assert.equal(ILLER.length, 10); for (const c of ILLER) { const l = readLink('#harita=' + c.alan); assert.ok(l && l.interval === +c.alan.split(',')[3], c.slug); assert.ok(c.kot[1] > c.kot[0]); } assert.equal(new Set(il).size, 10);
+});
+test('metinler: ana sayfa, hakkında ve gizlilik 7 dilde aynı yapıda', async () => {
+  const shape = x => Array.isArray(x) ? x.map(shape) : typeof x === 'string' ? '' : Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'faq').map(([k, v]) => [k, shape(v)])), M = {}; for (const l in LANGS) M[l] = (await import(`../tools/metin/${l}.mjs`)).default;
+  for (const l in LANGS) { assert.deepEqual(shape(M[l]), shape(M.tr), l); assert.equal(M[l].topo.faq.length, 5); for (const k of ['tp-konum', 'tp-stil', 'tp-pafta', 'tp-3d', 'Esri', 'EOX', 'Photon', 'Nominatim', 'Mapterhorn', 'OpenFreeMap']) assert.ok(JSON.stringify(M[l].privacy).includes(k), l + ' ' + k); }
+});
+test('dış kod yok: betik, stil ve font yalnızca sitenin kendisinden', async () => {
+  const P = await build(); for (const [p, s] of Object.entries(P)) if (p.endsWith('.html')) assert.ok(!/<(script|link rel="(stylesheet|preload)")[^>]* (src|href)="https?:/.test(s), p);
+  for (const f of fs.readdirSync(new URL('../js', import.meta.url)).filter(f => f.endsWith('.js'))) assert.ok(!/(from|import\()\s*['"`]https?:/.test(file('js/' + f)), f); assert.ok(!/url\(["']?https?:|@import/.test(file('css/style.css')));
 });
 test('arama: yerler sokak ve işletmelerden önce gelir', () => {
   const f = (name, osm_key, osm_value, city) => ({ properties: { name, osm_key, osm_value, city } });

@@ -1,7 +1,7 @@
 // Planı gerçek konumuna yerleştirme: yarı saydam plan haritanın üstünde taşınır, döndürülür, ölçeklenir ya da karşılıklı noktalarla çakıştırılır.
 import * as maplibregl from '../vendor/maplibre-gl.mjs';
 import { mapStyle } from './style-map.js';
-import { esriSource } from './esri.js';
+import { baseLayer } from './altlik.js';
 import { areaAt } from './geo.js';
 import { placer } from './plansahne.js';
 import { fitPoints } from './planarazi.js';
@@ -18,13 +18,12 @@ export function openPlanMap(el, P, { url, center, zoom, change, match }) {
   if (!document.querySelector('link[data-ml]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../vendor/maplibre-gl.css', import.meta.url); l.dataset.ml = ''; document.head.prepend(l); }
   el.innerHTML = `<div class="pmap"></div><div class="ph"><button class="cut ph-m" data-ph="m" aria-label="${t('p_move')}" title="${t('p_move')}">✥</button><button class="cut ph-r" data-ph="r" aria-label="${t('p_turn')}" title="${t('p_turn')}">↻</button><button class="cut ph-s" data-ph="s" aria-label="${t('p_size')}" title="${t('p_size')}">⤡</button></div><div class="pp"></div>`;
   const $ = s => el.querySelector(s), map = new maplibregl.Map({ container: $('.pmap'), style: mapStyle, center, zoom, minZoom: 3, maxZoom: 20, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, locale: { 'AttributionControl.ToggleAttribution': t('attr'), 'Map.Title': t('map') } }); map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); map.addControl(new maplibregl.AttributionControl({ compact: innerWidth < 700 }), 'bottom-left');
-  let op = .6, esri = '', pairs = [], half = null, on = false; const ready = new Promise(r => map.once('style.load', r));
+  let op = .6, pairs = [], half = null, on = false; const { ready, show: base } = baseLayer(map);
   const corners = () => { const [a, b, c, d] = P.box; return [[a, d], [c, d], [c, b], [a, b]].map(p => planLL(P, p)); };
   function place() { map.getSource('plan')?.setCoordinates(corners()); put(); }
   function put() { if (!P.place) return; const [a, b, c, d] = P.box, S = { m: [(a + c) / 2, (b + d) / 2], r: [(a + c) / 2, d], s: [c, b] }, r = map.getContainer(); for (const h of el.querySelectorAll('[data-ph]')) { const q = map.project(planLL(P, S[h.dataset.ph])); let { x, y } = q; if (h.dataset.ph === 'r') { const m = map.project(planLL(P, S.m)), L = Math.hypot(x - m.x, y - m.y) || 1; x += (x - m.x) / L * 26; y += (y - m.y) / L * 26; } h.hidden = on || x < 0 || y < 0 || x > r.clientWidth || y > r.clientHeight; h.style.left = x + 'px'; h.style.top = y + 'px'; }
     $('.pp').innerHTML = [...pairs, ...(half ? [half] : [])].map((p, i) => [p.a && ['a', planLL(P, p.a)], p.ll && ['b', p.ll]].filter(Boolean).map(([k, ll]) => { const q = map.project(ll); return `<i class="pp-${k}" style="left:${q.x}px;top:${q.y}px">${i + 1}</i>`; }).join('')).join(''); }
-  ready.then(() => { map.setPaintProperty('perde', 'background-opacity', 0); map.addSource('plan', { type: 'image', url, coordinates: corners() }); map.addLayer({ id: 'plan', type: 'raster', source: 'plan', paint: { 'raster-opacity': op, 'raster-fade-duration': 0 } }); put(); }); map.on('move', put); map.on('error', e => { console.warn(e.error); if (e.sourceId === 'esri') { esri = 'fail'; base(true); } });
-  async function base(sat) { await ready; const show = (id, v) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'); if (sat && !esri) { try { map.addSource('esri', await esriSource()); map.addLayer({ id: 'esri', type: 'raster', source: 'esri', layout: { visibility: 'none' } }, 'perde'); esri = 'ok'; } catch (e) { console.warn(e); esri = 'fail'; } } show('esri', sat && esri === 'ok'); show('sat', sat && esri === 'fail'); }
+  ready.then(() => { map.setPaintProperty('perde', 'background-opacity', 0); map.addSource('plan', { type: 'image', url, coordinates: corners() }); map.addLayer({ id: 'plan', type: 'raster', source: 'plan', paint: { 'raster-opacity': op, 'raster-fade-duration': 0 } }); put(); }); map.on('move', put);
   // tutamaçlar
   const H = $('.ph'), ll = e => { const r = map.getContainer().getBoundingClientRect(), q = map.unproject([e.clientX - r.left, e.clientY - r.top]); return [q.lng, q.lat]; }; let grab = null;
   H.onpointerdown = e => { const k = e.target.closest('[data-ph]')?.dataset.ph; if (!k) return; e.preventDefault(); e.target.setPointerCapture(e.pointerId); grab = { k, p: { ...P.place }, a: toXY(P.place, ll(e)) }; };
