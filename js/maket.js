@@ -6,7 +6,7 @@ export function openMaket({ S, panel, title, download, fname, busy }) {
   const dflt = SC.find(s => S.area.size * 1000 / s <= 480) || 20000, st = S.maket ||= { scale: dflt, thick: 2, sheet: '50 × 70 cm' }; let N = null, timer;
   const sel = (id, name, list, cur, f = v => v) => `<label><span class="lbl">${name}</span><select id="${id}">${list.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${f(v)}</option>`).join('')}</select></label>`;
   panel.innerHTML = `${title(t('maket'))}<div class="two">${sel('ms', t('scale'), SC, st.scale, v => '1:' + num(v))}${sel('mt', t('thick'), TH, st.thick, v => n(v) + ' mm')}</div>${sel('mb', t('board'), Object.keys(SHEETS), st.sheet)}
-    <dl class="facts" id="mf"></dl><p class="err" id="me" hidden></p><div class="preview" id="mp"></div><div class="two"><button class="plain" id="mdxf">${t('getdxf')}</button><button class="plain" id="msvg">${t('getsvg')}</button></div>
+    <dl class="facts" id="mf"></dl><p class="err" id="me" hidden></p><div class="preview" id="mp" tabindex="0" role="group" aria-label="${t('maket')}"></div><div class="two"><button class="plain" id="mdxf">${t('getdxf')}</button><button class="plain" id="msvg">${t('getsvg')}</button></div>
     <p class="note">${t('mnote')}</p>`;
   const $ = s => panel.querySelector(s);
   const run = () => {

@@ -195,7 +195,7 @@ export function render(v) {
       <p class="note">${t('accuracy')}</p>
       <div class="tools"><button data-go="maket">${t('maket')} <small>${t('maket_s')}</small></button><button data-go="kesit">${t('section')} <small>${t('section_s')}</small></button><button data-go="egim">${t('slope')} <small>${t('slope_s')}</small></button><button id="pafta">${t('sheet')} <small>PDF, JPEG</small></button></div>`;
     panel.onchange = e => { if (e.target.name === 'aralik') setInterval_(e.target.value); }; bindLays(); $('#indir').onclick = e => busy(e.currentTarget, () => openPreview('map')); $('#pafta').onclick = e => busy(e.currentTarget, () => openPreview('pafta'));
-    $('#go3d').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await (await import('./view3d.js')).open3D(S); } catch (x) { console.error(x); toast(t('no3d')); } b.disabled = false; };
+    $('#go3d').onclick = e => busy(e.currentTarget, async () => { try { await (await import('./view3d.js')).open3D(S); } catch (x) { console.error(x); toast(t('no3d')); } });
     $('#planyukle')?.addEventListener('click', e => busy(e.currentTarget, openPlan)); if (!S.plan) $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast(t('copied')); } catch { toast(t('copyfail')); } };
   }
   if (v === 'egim') {
@@ -211,7 +211,7 @@ panel.addEventListener('click', e => { const g = e.target.closest('[data-go]')?.
 /** Konumu olmayan plan (S.area.local) dosya adında yüklenen planın adını taşır */
 export const fileName = ({ area: a }, what, ext) => `topopick-${what}-${a.local || `${a.lat.toFixed(4)}_${a.lng.toFixed(4)}`}.${ext}`;
 export const fname = (what, ext) => fileName(S, what, ext);
-export async function busy(b, fn) { if (b.disabled) return; b.disabled = true; try { await new Promise(r => setTimeout(r, 30)); await fn(); } catch (e) { console.error(e); toast(e.message || t('filefail')); } finally { b.disabled = false; } }
+export async function busy(b, fn) { if (b.disabled) return; b.disabled = true; b.dataset.busy = ''; try { await new Promise(r => setTimeout(r, 30)); await fn(); } catch (e) { console.error(e); toast(e.message || t('filefail')); } finally { b.disabled = false; delete b.dataset.busy; } }
 /** İndirme önizlemesi: sade harita ya da hazır pafta */
 async function openPreview(layout, withSlope) {
   const m = await import('./onizleme.js'); m.previewMap(S, { layout, slope: !!withSlope, slopeData: () => S.slope ||= slope(S.dem), locator: () => S.locator ? Promise.resolve(S.locator) : locator().then(c => S.locator = c), fname });

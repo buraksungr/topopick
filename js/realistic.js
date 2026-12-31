@@ -12,9 +12,11 @@ const WALL = ['#EFE7D8', '#E6D8BF', '#F3EFE6', '#DCCDB4', '#D9C2A7', '#CFD0CD', 
 const TILE = ['#A9694F', '#9C5F49', '#B57C60', '#8C5A49', '#80604F', '#A8755C', '#77695F', '#94705E'].map(col);
 const FLAT = ['#B9B5AD', '#9A9892', '#A7A29A', '#C9C5BD', '#8B8A88', '#A08B7E'].map(col), METAL = col('#A9ABAC');
 
-/** Bina geometrisi. aK: tür (0 cephe, 1 kiremit, 2 düz çatı, 3 sade), u, v, rastgele */
-export function buildingGeometry(list, z, own) {
-  const P = [], C = [], K = [];
+/** Büyüyen Float32 dizisi: on binlerce binada sıradan dizinin 5 katı bellek istemesini önler */
+class Buf { constructor() { this.a = new Float32Array(1 << 14); this.n = 0; } push(...v) { if (this.n + v.length > this.a.length) { const b = new Float32Array(this.a.length * 1.6 | 0); b.set(this.a); this.a = b; } for (const x of v) this.a[this.n++] = x; } done(size) { return new THREE.BufferAttribute(this.a.slice(0, this.n), size); } }
+/** Bina geometrisi. aK: tür (0 cephe, 1 kiremit, 2 düz çatı, 3 sade), u, v, rastgele. lite: parapet, baca ve çatı kutuları çizilmez (telefonda çok binalı alan) */
+export function buildingGeometry(list, z, own, lite = false) {
+  const P = new Buf, C = new Buf, K = new Buf;
   list.forEach((b, id) => {
     const rings = b.rings.map((r, i) => (ringArea(r) > 0) === (i === 0) ? r : [...r].reverse()), o = rings[0]; let lo = Infinity, sum = 0; for (const p of o) { const h = z(...p); lo = Math.min(lo, h); sum += h; }
     const g = sum / o.length, bot = b.base ? g + b.base : lo - 2, top = g + b.h, y0 = b.base ? g + b.base : g, fl = Math.max(1, Math.round((top - y0) / 3)), fh = (top - y0) / fl;
@@ -22,7 +24,7 @@ export function buildingGeometry(list, z, own) {
     const v = (p, c, t, u, w) => { P.push(...p); C.push(c.r, c.g, c.b); K.push(t, u, w, r); };
     const tri = (a, b2, c, k, t, U) => { [a, b2, c].forEach((p, i) => v(p, k, t, ...U[i])); own?.push(id); };
     const quad = (a, b2, c, d, k, t, [u0, w0, u1, w1]) => { tri(a, b2, c, k, t, [[u0, w0], [u1, w0], [u1, w1]]); tri(a, c, d, k, t, [[u0, w0], [u1, w1], [u0, w1]]); };
-    const cap = kind === 'duz' && b.h > 5.5 ? .9 : kind === 'duz' ? .35 : 0;
+    const cap = lite ? 0 : kind === 'duz' && b.h > 5.5 ? .9 : kind === 'duz' ? .35 : 0;
     for (const q of rings) for (let i = 0; i < q.length; i++) {
       const a = q[i], c = q[(i + 1) % q.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]), n = l < 2.2 ? 0 : Math.max(1, Math.round(l / 3.1)), u = n || -1;
       quad([...a, bot], [...c, bot], [...c, top], [...a, top], wall, 0, [n ? 0 : -1, (bot - y0) / fh, u, fl - .001]);
@@ -31,7 +33,7 @@ export function buildingGeometry(list, z, own) {
     const slab = h => { const V = rings.map(q => q.map(p => new THREE.Vector2(...p))), all = V.flat(); for (const t of THREE.ShapeUtils.triangulateShape(V[0], V.slice(1))) { const p = t.map(i => [all[i].x, all[i].y, h]); tri(...p, roof, 2, p.map(e => [e[0], e[1]])); } };
     const cube = (x, y, hx, hy, h0, h1, k) => { const { ux, uy } = box, q = [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]].map(([s, t]) => [x + s * ux - t * uy, y + s * uy + t * ux]); for (let i = 0; i < 4; i++) { const a = q[i], c = q[(i + 1) % 4]; quad([...a, h0], [...c, h0], [...c, h1], [...a, h1], k, 3, [0, 0, 1, 1]); } quad(...q.map(p => [...p, h1]), k, 3, [0, 0, 1, 1]); };
     if (kind === 'duz') {
-      slab(top); const A = Math.abs(ringArea(o));
+      slab(top); if (lite) return; const A = Math.abs(ringArea(o));
       if (box && b.h >= 11 && A > 110 && inRing(o, box.x, box.y)) cube(box.x, box.y, 2.4, 1.9, top, top + 2.8, wall);
       if (box && A > 320) for (let i = 0, n = Math.min(6, A / 320 | 0); i < n; i++) { const s = (hash(r * 77, i) - .5) * 1.5 * box.hl, t = (hash(i, r * 33) - .5) * 1.4 * box.hw, x = box.x + s * box.ux - t * box.uy, y = box.y + s * box.uy + t * box.ux; if (inRing(o, x, y)) cube(x, y, 1.1 + r, .9, top, top + 1.3, METAL); }
       return;
@@ -42,10 +44,12 @@ export function buildingGeometry(list, z, own) {
     quad(a, b2, n, m, roof, 1, [0, 0, 2 * L, S]); quad(c, f, m, n, roof, 1, [0, 0, 2 * L, S]);
     if (kind === 'kirma') { tri(b2, c, n, roof, 1, [[0, 0], [2 * W, 0], [W, S]]); tri(f, a, m, roof, 1, [[0, 0], [2 * W, 0], [W, S]]); }
     else { const i = box.hl; tri(at(i, -W, e), at(i, W, e), at(i, 0, d - .05), wall, 3, [[0, 0], [1, 0], [0, 1]]); tri(at(-i, W, e), at(-i, -W, e), at(-i, 0, d - .05), wall, 3, [[0, 0], [1, 0], [0, 1]]); }
-    if (b.h > 4 && r2 > .45) cube(...at(box.hl * .35, box.hw * .3, 0).slice(0, 2), .4, .4, top, d + .5, wall); // baca
+    if (!lite && b.h > 4 && r2 > .45) cube(...at(box.hl * .35, box.hw * .3, 0).slice(0, 2), .4, .4, top, d + .5, wall); // baca
   });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 4)); if (P.length) g.computeVertexNormals(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', P.done(3)); P.a = null; g.setAttribute('color', C.done(3)); C.a = null; g.setAttribute('aK', K.done(4)); K.a = null; if (P.n) g.computeVertexNormals(); return g;
 }
+/** Konum dışındaki köşe verisi ekran kartına geçince tarayıcı belleğinden silinir (seçim yalnızca konumu okur) */
+export const freeAfterUpload = g => { for (const [k, a] of Object.entries(g.attributes)) if (k !== 'position') a.onUpload(function () { this.array = null; }); return g; };
 
 const ROADK = c => c === 'path' || c === 'track' ? 2 : c === 'rail' || c === 'transit' ? 3 : 0;
 /** Araziye oturan yol şeritleri. aR: enine -1..1, boyuna metre, genişlik, tür (0 ana, 1 ara, 2 toprak, 3 ray) */
@@ -141,6 +145,7 @@ export class Realistic {
   constructor(M) {
     this.M = M; const size = M.size, r = M.r, V = (...a) => ({ value: new THREE.Vector3(...a) }), T = v => ({ value: v }), W = () => ({ value: new THREE.Color(1, 1, 1) });
     this.noise = new THREE.DataTexture(noiseData(), 256, 256, THREE.RGBAFormat); Object.assign(this.noise, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
+    // Dokular işlemcide çizilir (willReadFrequently): on binlerce yolu tek seferde ekran kartına boyatmak telefonda bağlamı düşürüyordu
     const mask = N => { const cv = document.createElement('canvas'); const { w, h, size } = M.S.area; N = Math.min(N, r.capabilities.maxTextureSize); cv.width = Math.round(N * w / size); cv.height = Math.round(N * h / size); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.anisotropy = r.capabilities.getMaxAnisotropy(); return t; };
     this.A = mask(M.mobile ? 1024 : 2048); this.B = mask(M.mobile ? 1024 : 2048);
     const U = this.U = { uN: T(this.noise), uSun: V(0, 0, 1), uSunC: W(), uHor: W(), uZen: W(), uDim: { value: new THREE.Vector2(M.S.area.w, M.S.area.h) } };
@@ -160,7 +165,7 @@ export class Realistic {
   /** Alan türü haritaları. A: orman, çim, su (orman+çim birlikte = kaya). B: yerleşim, tarla, yol */
   paint(C) {
     const { area, osm } = this.M.S, on = l => l.visible ? l.opacity : 0;
-    const start = t => { const g = t.image.getContext('2d'), N = t.image.width, P = t.image.height, k = N / area.w; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, N, P); g.setTransform(k, 0, 0, -k, N / 2, P / 2); g.lineJoin = g.lineCap = 'round'; g.px = 1 / k; t.needsUpdate = true; return g; };
+    const start = t => { const g = t.image.getContext('2d', { willReadFrequently: true }), N = t.image.width, P = t.image.height, k = N / area.w; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, N, P); g.setTransform(k, 0, 0, -k, N / 2, P / 2); g.lineJoin = g.lineCap = 'round'; g.px = 1 / k; t.needsUpdate = true; return g; };
     const poly = (g, rings) => { g.beginPath(); for (const r of rings) { r.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.closePath(); } }, line = (g, pts, w) => { g.lineWidth = Math.max(w, g.px); g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.stroke(); };
     const a = start(this.A), b = start(this.B); if (!osm) return;
     for (const f of osm.ground || []) if (f.kind === 'kaya') { a.fillStyle = '#FF0'; poly(a, f.rings); a.fill('evenodd'); }

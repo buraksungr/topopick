@@ -20,7 +20,7 @@ export async function open3D(S) {
   host.innerHTML = `<div class="top"><button class="btn" id="b3"><span class="arrow" aria-hidden="true">←</span> ${t(S.area.local ? 'plan' : 'map')}</button><div class="seg" role="group" aria-label="${t('look')}"><button data-mode="gercekci">${t('m_real')}</button><button data-mode="renkli">${t('m_soft')}</button><button data-mode="beyaz">${t('m_white')}</button></div></div>
   ${S.area.local ? '' : `<details class="ref" hidden ${innerWidth > 900 && innerHeight > 500 ? 'open' : ''}><summary>${t('satref')}</summary><canvas width="336" height="336"></canvas><p>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017)</p></details>`}
   <div class="shot" aria-hidden="true"><span>${t('shot')}</span></div><div class="tip" hidden></div><div class="rub" hidden></div><div id="marks"></div>
-  <aside class="p3">
+  <aside class="p3" aria-label="${t('go3d')}">
     <div class="p-title">${t('model3d')}</div>
     <nav class="jump" aria-label="${t('menus')}">${[...(S.setGap ? [['arazi3', t('terrain')]] : []), ['kesit3', t('t_kesit')], ['isik3', t('light')], ['duzen3', t('edit')], ['katman3', t('layers')]].map(([k, n]) => `<button type="button" data-jump="${k}">${n}</button>`).join('')}</nav>
     <fieldset><legend>${t('rsize')}</legend><div class="rs"><select id="rs" aria-label="${t('rsize')}"><option value="${own}">${t('arearatio')}</option>${sizes.map(([w, h]) => `<option value="${w},${h}">${w} × ${h}</option>`).join('')}</select><button class="plain" id="dae">SketchUp .dae</button></div></fieldset>
@@ -48,7 +48,7 @@ export async function open3D(S) {
   host.hidden = false; const $ = s => host.querySelector(s), $$ = s => host.querySelectorAll(s);
   let M; try { M = new Model3D(host, S, set); } catch (e) { host.hidden = true; host.innerHTML = ''; throw e; }
   M.asp = S.area.w / S.area.h; if (new URLSearchParams(location.search).has('test')) window.__m = M;
-  const p3 = $('.p3'), pad = () => innerWidth <= 700 ? M.setPad(0, p3.offsetHeight) : M.setPad(p3.offsetWidth + 24, 0); M.onframe = f => Object.assign($('.shot').style, { width: f.w + 'px', height: f.h + 'px', left: f.x - f.w / 2 + 'px', top: f.y - f.h / 2 + 'px' }); pad(); M.view('genel');
+  const p3 = $('.p3'), pad = () => innerWidth <= 700 ? M.setPad(0, p3.offsetHeight, $('.top').offsetTop + $('.top').offsetHeight - 6) : M.setPad(p3.offsetWidth + 24, 0); M.onframe = f => Object.assign($('.shot').style, { width: f.w + 'px', height: f.h + 'px', left: f.x - f.w / 2 + 'px', top: f.y - f.h / 2 + 'px' }); pad(); M.view('genel');
   $$('[data-jump]').forEach(b => b.onclick = () => { const d = $('#' + b.dataset.jump); d.open = true; p3.scrollTo({ top: d.offsetTop - $('.jump').offsetHeight + 1, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   $('#rs').onchange = e => { const [w, h] = e.target.value.split(',').map(Number); M.setAspect(w / h); }; addEventListener('resize', pad);
 
@@ -134,8 +134,8 @@ export async function open3D(S) {
   $('#dae').onclick = e => busy(e.currentTarget, async () => download((await import('./dae.js')).writeDAE(set.duz ? flatten(S) : S, M.colors), fname(t('f_model'), 'dae'), 'model/vnd.collada+xml'));
   if (!S.area.local) satellite($('.ref canvas'), S.area);
   M.onlost = () => { close(); toast(t('glost'), [t('retry'), () => open3D(S)]); };
-  const close = () => { removeEventListener('resize', pad); removeEventListener('keydown', key); host.removeEventListener('close3d', close); M.dispose(); host.hidden = true; host.innerHTML = ''; };
-  host.addEventListener('close3d', close); $('#b3').onclick = close; $('#b3').focus();
+  const from = document.querySelector('[data-busy]'), close = () => { removeEventListener('resize', pad); removeEventListener('keydown', key); host.removeEventListener('close3d', close); M.dispose(); host.hidden = true; host.innerHTML = ''; from?.focus(); };
+  host.addEventListener('close3d', close); $('#b3').onclick = close; $('#b3').focus(); // çıkınca odak ekranı açan düğmeye döner
 }
 
 /** Topografya kapalıyken indirilen model de düz plakadır */

@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { Realistic, buildingGeometry, EXPOSURE } from './realistic.js';
+import { Realistic, buildingGeometry, freeAfterUpload, EXPOSURE } from './realistic.js';
 import { inRing, clipRing, ringArea } from './geo.js';
 import { t } from './i18n.js';
 
@@ -53,7 +53,7 @@ const ACES = `uniform float k;vec3 aces(vec3 c){const mat3 A=mat3(vec3(.59719,.0
 
 export class Model3D {
   constructor(host, S, set) {
-    this.S = S; this.set = set; this.host = host; this.W = 1; this.H = 1; this.pad = [0, 0]; this.asp = 16 / 9; this.shadowStale = this.topStale = true;
+    this.S = S; this.set = set; this.host = host; this.W = 1; this.H = 1; this.pad = [0, 0, 0]; this.asp = 16 / 9; this.shadowStale = this.topStale = true;
     const { area, dem } = S; this.size = area.size; this.sel = new Set(); // seçili binalar ve ağaçlar
     const r = this.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     r.domElement.className = 'gl'; host.prepend(r.domElement); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
@@ -120,7 +120,7 @@ export class Model3D {
   /** Zemin çizimi: vektör yeşil alan, su, yol */
   paintGround() {
     if (this.real) return this.R.paint(this.colors);
-    const { area, osm } = this.S, g = this.cv.getContext('2d'), k = this.texK, C = this.colors, X = x => (x + area.hw) * k, Y = y => (area.hh - y) * k;
+    const { area, osm } = this.S, g = this.cv.getContext('2d', { willReadFrequently: true }), k = this.texK, C = this.colors, X = x => (x + area.hw) * k, Y = y => (area.hh - y) * k;
     const use = l => { g.globalAlpha = l.opacity; g.fillStyle = g.strokeStyle = l.color; return l.visible && l.opacity > 0; };
     const poly = rs => { for (const r of rs) { r.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1]))); g.closePath(); } };
     g.clearRect(0, 0, this.cv.width, this.cv.height); if (use(C.zemin)) g.fillRect(0, 0, this.cv.width, this.cv.height);
@@ -159,7 +159,7 @@ export class Model3D {
     const V = rings.map(r => r.map(p => new THREE.Vector2(...p))), all = V.flat();
     for (const t of THREE.ShapeUtils.triangulateShape(V[0], V.slice(1))) { for (const i of t) v.push(all[i].x, all[i].y, top); own?.push(id); }
   }
-  geom(list, own) { if (this.real) return buildingGeometry(list, (x, y) => this.z(x, y), own); const v = []; list.forEach((b, i) => this.prism(b, v, own, i)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); if (v.length) g.computeVertexNormals(); return g; }
+  geom(list, own) { if (this.real) return freeAfterUpload(buildingGeometry(list, (x, y) => this.z(x, y), own, this.mobile && this.S.model.buildings.length > 12000)); const v = []; list.forEach((b, i) => this.prism(b, v, own, i)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); if (v.length) g.computeVertexNormals(); return g; }
   buildings() { this.P = null; this.owner = []; this.bMesh.geometry.dispose(); this.bMesh.geometry = this.geom(this.S.model.buildings, this.owner); this.mark(); this.touch(); }
   trees() {
     this.P = null;    const T = this.S.model.trees, m = new THREE.Matrix4(), c = new THREE.Color(); for (const o of [this.crown, this.trunk]) if (o) { this.scene.remove(o); o.dispose(); }
@@ -198,10 +198,12 @@ export class Model3D {
   }
 
   /** pad: panelin kapattığı sağ ve alt piksel */
-  setPad(right, bottom) { this.pad = [right, bottom]; this.resize(); }
-  resize() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.W = w; this.H = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; const [R, B] = this.pad; this.cam.setViewOffset(w, h, R / 2, B / 2, w, h); this.cam.updateProjectionMatrix(); this.free?.dispose(); this.free = null; this.touch(true); this.onframe?.(this.frameBox()); if (this.vname) this.view(this.vname); }
+  /** Panel ve düğmelerin örttüğü kenarlar; kayıt alanı kalan yere oturur */
+  setPad(right, bottom, top = 0) { this.pad = [right, bottom, top]; this.resize(); }
+  offset() { const [R, B, T] = this.pad; return [this.W, this.H, R / 2, (B - T) / 2, this.W, this.H]; }
+  resize() { const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return; this.W = w; this.H = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.setViewOffset(...this.offset()); this.cam.updateProjectionMatrix(); this.free?.dispose(); this.free = null; this.touch(true); this.onframe?.(this.frameBox()); if (this.vname) this.view(this.vname); }
   /** Seçili render oranının ekranda görünen alana sığan karesi (piksel) */
-  frameBox() { const vw = Math.max(40, this.W - this.pad[0]), vh = Math.max(40, this.H - this.pad[1]), w = Math.min(vw - 28, (vh - 28) * this.asp); return { w, h: w / this.asp, x: vw / 2, y: vh / 2 }; }
+  frameBox() { const [R, B, T] = this.pad, vw = Math.max(40, this.W - R), vh = Math.max(40, this.H - B - T), w = Math.min(vw - 28, (vh - 28) * this.asp); return { w, h: w / this.asp, x: vw / 2, y: T + vh / 2 }; }
   setAspect(a) { this.asp = a; this.onframe?.(this.frameBox()); if (this.vname) this.view(this.vname); }
   /** Bütün görünümlerde model ve güneş gölgesi karenin içinde kalır. */
   view(name) { this.vname = name; this.fit(...{ genel: [35, 52], kus: [0, .6], kirkbes: [20, 45], alcak: [20, 65] }[name] || this.turned()); }
@@ -260,7 +262,7 @@ export class Model3D {
   frame() {
     if (this.refit && !this.hold && performance.now() - this.at > 220) this.settle();
     const max = this.mobile ? 36 : 72; if (!this.dirty && this.n >= max) return;
-    const view = [this.W, this.H, this.pad[0] / 2, this.pad[1] / 2, this.W, this.H];
+    const view = this.offset();
     if (this.dirty || performance.now() - this.at < 220 || this.hold) { if (this.dirty) { this.pace(); this.light0(); this.r.shadowMap.needsUpdate = this.shadowStale; this.shadowStale = false; this.lineRes(this.W, this.H, 1); this.r.setRenderTarget(null); this.r.render(this.scene, this.cam); this.dirty = false; } this.n = 0; return; }
     const p = this.r.getPixelRatio(), w = Math.round(this.W * p), h = Math.round(this.H * p); if (!this.free) this.free = this.targets(w, h); this.lineRes(w, h, p);
     this.sample(this.free, this.n++, view); if (this.n >= 12 || this.n >= max) { this.outM.uniforms.t.value = this.free.b.texture; this.pass(this.outM, null); } this.dirty = false; this.light0();
@@ -270,7 +272,7 @@ export class Model3D {
   /** Hareket sırasında kare hızı düşükse ağır ağaçları yalnızca render'a bırakır */
   pace() { const t = performance.now(), d = t - (this.lastT || 0); this.lastT = t; if (!this.real || !this.q || d > 400) return; this.slow = (this.slow || 0) * .85 + d * .15; if (this.slow > 60) { this.q = 0; this.slow = 0; this.trees(); } }
   light0() {
-    this.cam.setViewOffset(this.W, this.H, this.pad[0] / 2, this.pad[1] / 2, this.W, this.H);
+    this.cam.setViewOffset(...this.offset());
     if (this.real) { const R = this.R; R.haze(this.cam.position.distanceTo(this.ctl.target)); this.sun.color.copy(R.sunC); this.sun.intensity = R.sunI; this.hemi.color.setRGB(.88, .97, 1.08); this.hemi.intensity = R.sky * .8; return this.aim(this.dir(this.set.sun, this.set.alt)); }
     this.sun.intensity = this.sunI; this.hemi.intensity = Math.PI * this.skyK; this.aim(this.dir(this.set.sun, this.set.alt)); }
 
