@@ -8,8 +8,8 @@ export const SITE = 'https://topopick.com/';
 const REPO = 'https://github.com/buraksungr/topopick', ISSUES = REPO + '/issues';
 // Sayfaların son içerik değişikliği (sitemap'te lastmod): metin değişince elle güncelle
 const MOD = '2026-12-31', MOD_GIZLILIK = '2027-01-01';
-// Ziyaret sayacı: build() her sayfaya </body> öncesinde bir kez koyar. Token gizli değildir
-export const SAYAC = `<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "be21fde8aa0f4d2ca25d3e5cf47b4907"}'></script><!-- End Cloudflare Web Analytics -->`;
+// Ziyaret sayacı: build() her sayfaya </body> öncesinde bir kez koyar. Token gizli değildir. spa: false, harita adresi güncellerken yeniden sayılmasın diye
+export const SAYAC = `<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "be21fde8aa0f4d2ca25d3e5cf47b4907", "spa": false}'></script><!-- End Cloudflare Web Analytics -->`;
 const sayac = s => s.replace(/(<!-- Cloudflare Web Analytics -->.*\n)*<\/body>/, () => SAYAC + '\n</body>');
 // Eski github.io linkleri http adresine düşer; uydu anahtarı ve "Linki kopyala" https ister
 const HTTPS = `<script>if (location.protocol === 'http:' && location.hostname === '${new URL(SITE).hostname}') location.replace('https:' + location.href.slice(5));</script>`;
