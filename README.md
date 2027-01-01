@@ -41,6 +41,8 @@ Bir servis yanıt vermezse ya da kotası dolarsa yedeğine geçilir; yedeği yok
 
 Esri karoları yalnızca "Uydu" düğmesine basılınca istenir. Anahtar geçersizse, ücretsiz kota bittiyse ya da servis hata verirse harita kendiliğinden EOxCloudless görüntüsüne döner; bu görüntü yaklaşık 10 m çözünürlüktedir. Anahtar `js/esri.js` içindedir. Arama yalnızca Enter'a ya da düğmeye basınca istek gönderir.
 
+Ziyaret sayısı Cloudflare Web Analytics ile ölçülür; çerez kullanmaz. Kodu `tools/build.mjs` içindeki `SAYAC` satırındadır ve bütün sayfalara oradan eklenir.
+
 ## Geliştirme
 
 Sunucu yoktur. `index.html`, `js/lang/`, `tools/metin/` (ana sayfa bölümü, Hakkında, Gizlilik), `tools/rehber/` ya da `tools/harita.mjs` (il sayfaları) değişince `node tools/build.mjs` bütün sayfaları, `404.html`, `sitemap.xml` ve `robots.txt`'yi yeniden üretir. Sayfa tarihi (`lastmod`) aynı dosyadaki `MOD` satırındadır. Alan adı yalnızca `tools/build.mjs` içindeki `SITE` satırında durur.

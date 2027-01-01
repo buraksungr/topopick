@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs, { readFileSync, readdirSync } from 'node:fs';
-import { build, SITE } from '../tools/build.mjs';
+import { build, SITE, SAYAC } from '../tools/build.mjs';
 import { ILLER } from '../tools/harita.mjs';
 import { LANGS } from '../js/i18n.js';
 import { rankPlaces } from '../js/search.js';
@@ -49,9 +49,14 @@ test('metinler: ana sayfa, hakkında ve gizlilik 7 dilde aynı yapıda', async (
   const shape = x => Array.isArray(x) ? x.map(shape) : typeof x === 'string' ? '' : Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'faq').map(([k, v]) => [k, shape(v)])), M = {}; for (const l in LANGS) M[l] = (await import(`../tools/metin/${l}.mjs`)).default;
   for (const l in LANGS) { assert.deepEqual(shape(M[l]), shape(M.tr), l); assert.equal(M[l].topo.faq.length, 5); for (const k of ['tp-konum', 'tp-stil', 'tp-pafta', 'tp-3d', 'Esri', 'EOX', 'Photon', 'Nominatim', 'Mapterhorn', 'OpenFreeMap']) assert.ok(JSON.stringify(M[l].privacy).includes(k), l + ' ' + k); }
 });
-test('dış kod yok: betik, stil ve font yalnızca sitenin kendisinden', async () => {
-  const P = await build(); for (const [p, s] of Object.entries(P)) if (p.endsWith('.html')) assert.ok(!/<(script|link rel="(stylesheet|preload)")[^>]* (src|href)="https?:/.test(s), p);
+test('dış kod yok: ziyaret sayacı dışında betik, stil ve font yalnızca sitenin kendisinden', async () => {
+  const P = await build(); for (const [p, s] of Object.entries(P)) if (p.endsWith('.html')) assert.ok(!/<(script|link rel="(stylesheet|preload)")[^>]* (src|href)=["']https?:/.test(s.replace(SAYAC, '')), p);
   for (const f of fs.readdirSync(new URL('../js', import.meta.url)).filter(f => f.endsWith('.js'))) assert.ok(!/(from|import\()\s*['"`]https?:/.test(file('js/' + f)), f); assert.ok(!/url\(["']?https?:|@import/.test(file('css/style.css')));
+});
+test('ziyaret sayacı: diskteki her sayfada </body> öncesinde tam bir kez; gizlilik sayfaları 7 dilde anlatıyor', async () => {
+  const pages = fs.readdirSync(new URL('../', import.meta.url), { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.html') && !/^(tools|vendor|node_modules|\.)/.test(f)); assert.deepEqual(pages.sort(), Object.keys(await build()).filter(p => p.endsWith('.html')).sort());
+  for (const p of pages) { const s = file(p).replace(/\r\n/g, '\n'); assert.equal(s.split(SAYAC + '\n</body>').length, 2, p); assert.equal(s.split('cloudflareinsights').length, 2, p); }
+  for (const l in LANGS) { const x = (await import(`../tools/metin/${l}.mjs`)).default.privacy; assert.ok(JSON.stringify(x.body).includes('Cloudflare Web Analytics'), l); assert.ok(!/izleme|tracking|seguimiento|suivi|tracciamento|rastreamento/i.test(x.desc + x.lead), l); }
 });
 test('arama: yerler sokak ve işletmelerden önce gelir', () => {
   const f = (name, osm_key, osm_value, city) => ({ properties: { name, osm_key, osm_value, city } });

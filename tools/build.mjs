@@ -7,7 +7,10 @@ import { ILLER } from './harita.mjs';
 export const SITE = 'https://topopick.com/';
 const REPO = 'https://github.com/buraksungr/topopick', ISSUES = REPO + '/issues';
 // Sayfaların son içerik değişikliği (sitemap'te lastmod): metin değişince elle güncelle
-const MOD = '2026-12-31';
+const MOD = '2026-12-31', MOD_GIZLILIK = '2027-01-01';
+// Ziyaret sayacı: build() her sayfaya </body> öncesinde bir kez koyar. Token gizli değildir
+export const SAYAC = `<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "be21fde8aa0f4d2ca25d3e5cf47b4907"}'></script><!-- End Cloudflare Web Analytics -->`;
+const sayac = s => s.replace(/(<!-- Cloudflare Web Analytics -->.*\n)*<\/body>/, () => SAYAC + '\n</body>');
 // Eski github.io linkleri http adresine düşer; uydu anahtarı ve "Linki kopyala" https ister
 const HTTPS = `<script>if (location.protocol === 'http:' && location.hostname === '${new URL(SITE).hostname}') location.replace('https:' + location.href.slice(5));</script>`;
 // İkon değişince sürümü artır: tarayıcı eski ikonu önbellekten göstermesin
@@ -128,8 +131,9 @@ export async function build() {
   for (const c of CITIES) out[c.path + 'index.html'] = cityPage(c);
   for (const k in INFO) for (const l in LANGS) out[INFO[k](l) + 'index.html'] = infoPage(k, l);
   out['404.html'] = notFound();
-  const url = (p, alt = '') => `<url><loc>${SITE + p}</loc><lastmod>${MOD}</lastmod>${alt}</url>`, all = at => { const alt = alternates('xhtml:link', at).join(''); return Object.keys(LANGS).map(l => url(at(l), alt)); };
-  out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...all(home), ...GUIDES.map(g => url(g.path)), ...CITIES.map(c => url(c.path)), ...all(INFO.about), ...all(INFO.privacy)].join('\n')}\n</urlset>\n`;
+  for (const p in out) out[p] = sayac(out[p]);
+  const url = (p, alt = '', mod = MOD) => `<url><loc>${SITE + p}</loc><lastmod>${mod}</lastmod>${alt}</url>`, all = (at, mod) => { const alt = alternates('xhtml:link', at).join(''); return Object.keys(LANGS).map(l => url(at(l), alt, mod)); };
+  out['sitemap.xml'] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${[...all(home), ...GUIDES.map(g => url(g.path)), ...CITIES.map(c => url(c.path)), ...all(INFO.about), ...all(INFO.privacy, MOD_GIZLILIK)].join('\n')}\n</urlset>\n`;
   out['robots.txt'] = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`;
   return out;
 }
